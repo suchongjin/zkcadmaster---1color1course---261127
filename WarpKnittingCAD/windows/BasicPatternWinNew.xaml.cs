@@ -541,7 +541,6 @@ namespace WarpKnittingCAD.windows
                 var newOffset = scrollviewer.HorizontalOffset - (e.Delta * 0.3);
                 newOffset = Math.Max(0, Math.Min(newOffset, scrollviewer.ScrollableWidth));
                 scrollviewer.ScrollToHorizontalOffset(newOffset);
-
             }
             e.Handled = true;
         }
