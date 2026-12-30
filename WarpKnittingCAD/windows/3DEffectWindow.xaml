@@ -1,0 +1,19 @@
+﻿<Window x:Class="WarpKnittingCAD._3DEffectWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WarpKnittingCAD"
+        mc:Ignorable="d"
+        Title="{DynamicResource ResourceKey=3DEffect}" Height="560" Width="1000" WindowStartupLocation="CenterOwner" 
+        ScrollViewer.VerticalScrollBarVisibility="Disabled" Closing="Window_Closing" ShowInTaskbar="False"
+        xmlns:wpf="clr-namespace:CefSharp.Wpf;assembly=CefSharp.Wpf">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="9*"/>
+            <ColumnDefinition Width="241*"/>
+        </Grid.ColumnDefinitions>
+        <!--<WebBrowser x:Name="webBrowser"/>-->
+        <wpf:ChromiumWebBrowser x:Name="Browser" Grid.ColumnSpan="2"/>
+    </Grid>
+</Window>

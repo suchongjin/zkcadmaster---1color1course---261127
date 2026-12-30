@@ -1,0 +1,172 @@
+﻿<Window x:Class="WarpKnittingCAD.windows.CommandWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WarpKnittingCAD.windows"
+        mc:Ignorable="d"
+        Title="{DynamicResource ResourceKey=CustomizeShortcutKeys}" 
+        Height="500" Width="660" 
+        WindowStartupLocation="CenterOwner" 
+        ResizeMode="NoResize" 
+        WindowStyle="SingleBorderWindow" 
+        ShowInTaskbar="False">
+
+    <Window.Resources>
+        <!-- 按钮样式 -->
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="MinWidth" Value="60"/>
+            <Setter Property="Background" Value="#4CAF50"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="MinWidth" Value="60"/>
+            <Setter Property="Background" Value="#FAFAFA"/>
+            <Setter Property="Foreground" Value="#333"/>
+            <Setter Property="BorderBrush" Value="#E0E0E0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <!-- 顶部标题 -->
+        <TextBlock Grid.Row="0" 
+                   Text="{DynamicResource ResourceKey=ShortcutMenu}" 
+                   FontSize="18" 
+                   FontWeight="SemiBold" 
+                   Margin="0,0,0,8" 
+                   Foreground="#333"/>
+
+        <!-- 主区域：左列表 + 右编辑 -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 左侧列表 -->
+            <Border Grid.Column="0" 
+                    Background="White" 
+                    CornerRadius="8" 
+                    Padding="12" 
+                    BorderBrush="#E0E0E0" 
+                    BorderThickness="1">
+                <DataGrid x:Name="ShortcutGrid"
+                         AutoGenerateColumns="False"
+                         CanUserAddRows="False"
+                         CanUserDeleteRows="False"
+                         IsReadOnly="True"
+                         SelectionMode="Single"
+                         HeadersVisibility="Column"
+                         GridLinesVisibility="Horizontal"
+                         HorizontalGridLinesBrush="#F0F0F0"
+                         ItemsSource="{Binding _displayList}">
+                    <!-- 关键：绑定到_displayList -->
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{DynamicResource ResourceKey=FunctionName}" 
+                                         Binding="{Binding DisplayName}" 
+                                         Width="*" 
+                                         FontSize="14"/>
+                        <DataGridTextColumn Header="{DynamicResource ResourceKey=CurrentShortcut}" 
+                                         Binding="{Binding ShortcutText}" 
+                                         Width="*" 
+                                         FontSize="14"/>
+
+                        <DataGridTemplateColumn Header="{DynamicResource ResourceKey=Action}" Width="80">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Click="EditRow_Click"
+                                           Tag="{Binding}"
+                                           Content="{DynamicResource ResourceKey=Modify}"
+                                           Width="50" Height="30"
+                                           Background="#E3F2FD" 
+                                           BorderBrush="#BBDEFB" 
+                                           BorderThickness="1"
+                                           Foreground="#1976D2" 
+                                           Cursor="Hand" 
+                                           FontSize="12"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+
+            <!-- 右侧编辑面板 -->
+            <Border x:Name="EditPanel" 
+                   Grid.Column="1" 
+                   Background="White" 
+                   CornerRadius="8" 
+                   Padding="12" 
+                   Width="280" 
+                   Visibility="Collapsed" 
+                   Margin="8,0,0,0" 
+                   BorderBrush="#E0E0E0" 
+                   BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource ResourceKey=ModifyShortcut}" 
+                                 FontSize="16" 
+                                 FontWeight="SemiBold" 
+                                 Margin="0,0,0,15" 
+                                 HorizontalAlignment="Center"/>
+
+                        <Label Content="{DynamicResource ResourceKey=FunctionName}" FontWeight="Medium"/>
+                        <TextBox x:Name="NameTextBox" 
+                               IsReadOnly="True" 
+                               Margin="0,0,0,10" 
+                               Padding="5" 
+                               Background="#F5F5F5"/>
+
+                        <Label Content="{DynamicResource ResourceKey=Modify}" FontWeight="Medium"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,5,0,10">
+                            <RadioButton x:Name="rbNone" Content="{DynamicResource ResourceKey=ModifierNone}" Margin="0,0,15,0" Checked="Modifier_Checked" VerticalContentAlignment="Center"/>
+                            <RadioButton x:Name="rbCtrl" Content="Ctrl" Margin="0,0,15,0" Checked="Modifier_Checked" VerticalContentAlignment="Center"/>
+                            <RadioButton x:Name="rbAlt" Content="Alt" Margin="0,0,15,0" Checked="Modifier_Checked" VerticalContentAlignment="Center"/>
+                            <RadioButton x:Name="rbShift" Content="Shift" Checked="Modifier_Checked" VerticalContentAlignment="Center"/>
+                        </StackPanel>
+
+                        <Label Content="{DynamicResource ResourceKey=MainKey}" FontWeight="Medium"/>
+                        <TextBox x:Name="KeyInputBox" 
+                               IsReadOnly="True"
+                               IsReadOnlyCaretVisible="False"
+                               InputMethod.IsInputMethodEnabled="False"
+                               PreviewKeyDown="KeyInputBox_PreviewKeyDown"
+                               Margin="0,0,0,10" 
+                               Padding="5"
+                               Background="White"
+                               HorizontalContentAlignment="Center"
+                               FontSize="14"/>
+
+                        <TextBlock Text="{DynamicResource ResourceKey=ShortcutTip}" 
+                                FontSize="11" 
+                                Foreground="#999" 
+                                TextWrapping="Wrap" 
+                                Margin="0,5,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" 
+                              HorizontalAlignment="Right" 
+                              Grid.Row="1" 
+                              Margin="0,10,0,0">
+                        <Button Content="{DynamicResource ResourceKey=CancelButton}" Click="CancelEdit_Click" Style="{StaticResource SecondaryButton}"/>
+                        <Button Content="{DynamicResource ResourceKey=SaveButton}" Click="SaveEdit_Click" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

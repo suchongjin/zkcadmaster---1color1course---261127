@@ -1,0 +1,266 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>线仿真</title>
+    <style>
+        body {
+            color: #000;
+            overflow: hidden;
+            margin: 0;
+            /*background-image: radial-gradient(#FFFCEB, #FCEBFF);*/
+        }
+
+        input[type="checkbox"] {
+            filter: grayscale(1) brightness(1.3);
+        }
+
+        .normalButton {
+            background-color: white;
+            /*outline-color: gray;
+            outline-style: auto;*/
+            box-shadow: 0 0 2px black;
+            border: none;
+            border-radius: 2px;
+            vertical-align: middle;
+        }
+
+        .colorPicker {
+            background: none;
+            border: none;
+            border-radius: 40px;
+            vertical-align: middle;
+            cursor: pointer;
+        }
+
+        .range {
+            cursor: pointer;
+            /* w-resize*/
+            width: 60px;
+            vertical-align: middle;
+            height: 3px;
+            outline: none;
+            -webkit-appearance: none;
+            background: -webkit-linear-gradient(black, white) no-repeat, #ddd;
+            /*background-size: 0% 100%;*/
+        }
+
+            .range::-webkit-slider-thumb {
+                -webkit-appearance: none;
+                height: 12px;
+                width: 12px;
+                background: #f8f9fa;
+                border-radius: 50%;
+                border: solid 2px gray;
+            }
+
+
+        .sidenav {
+            /*border-right: 0px solid gray;*/
+            box-shadow: 0 0 10px gray;
+            padding-top: 10px;
+            height: 100%;
+            width: 0;
+            /*原始宽度*/
+            position: fixed;
+            z-index: 1;
+            /*z-index、top、left共同控制侧栏的悬浮（上方1，下方-1）*/
+            top: 0;
+            left: 0;
+            background-color: rgba(244, 244, 244, 0.95);
+            /* #F4F4F4 */
+            overflow-x: hidden;
+            /*transition: 0.5s; 侧栏延迟0.5s显示*/
+        }
+
+            /*侧边栏标签选择器*/
+            .sidenav div {
+                padding: 0px 0px 15px 20px;
+                /*上 右 下 左*/
+                font-size: 13px;
+                /*transition: 0.3s;标签延迟0.3s显示*/
+            }
+
+            /*侧栏和关闭按钮的位置选择器*/
+            .sidenav .closebtn {
+                position: absolute;
+                top: 5px;
+                right: 5px;
+                width: 28px;
+                height: 28px;
+                font-size: 28px;
+                margin-left: 0px;
+                border-radius: 50%;
+                /*border-width: 2px;
+            border-color: lightgray;*/
+                /*box-shadow: 0 0 3px black;*/
+                background-color: transparent;
+                border: none;
+                color: gray;
+                cursor: pointer;
+            }
+
+        /*主体内容
+        #main {
+            transition: margin-left .5s; 主体内容延迟0.5s整体y右移动
+        }*/
+
+        #expandButton {
+            left: 10px;
+            top: 10px;
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            font-size: 20px;
+            border-radius: 50%;
+            /*border-width: 2px;
+            border-color: lightgray;*/
+            box-shadow: 0 0 5px black;
+            border: none;
+            color: gray;
+            cursor: pointer;
+        }
+
+        #tip {
+            position: absolute;
+            right: 0;
+            font-size: 10px;
+            color: gray;
+        }
+
+
+        #loadingText,
+        #tip,
+        .sidenav {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -o-user-select: none;
+            user-select: none;
+        }
+
+        #loadingText {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            font-size: 24px;
+            color: black;
+            -webkit-transform: translate(-50%, -50%);
+            -moz-transform: translate(-50%, -50%);
+            -ms-transform: translate(-50%, -50%);
+            -o-transform: translate(-50%, -50%);
+            transform: translate(-50%, -50%);
+        }
+
+        /*当文档高度小于450px时，改变侧栏的padding属性和字体大小*/
+        @media screen and (max-height: 450px) {
+            .sidenav {
+                padding-top: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="controlMenu" class="sidenav" style="width:220px;">
+        <button class="closebtn" onclick="closeNav()" title="折叠">&lt;</button>
+        <div style="margin: 0; padding: 0px 0px 20px 15px;">
+            <a style="font-weight: bold; font-size: large">设置</a>
+        </div>
+        <div>
+            <a>相机：</a>
+            <select id="cameraSelect" style="vertical-align: middle;" onchange="CameraChange()">
+                <option selected="selected">正交</option>
+                <option>透视</option>
+            </select>&nbsp;
+            <button class="normalButton" onclick="ResetCamera()">居中</button>
+        </div>
+        <div>
+            <a>背景：</a>
+            <input id="color" type="color" value="#ffffff" class="colorPicker" onchange="ChangeBackColor()" />
+        </div>
+        <div>
+            <a>重复：宽 </a>
+            <input id="xrepeat" type="number" style="width: 30px;" value="1" min="1" onchange="UpdateRepeat()" />
+            <a>&nbsp;高 </a>
+            <input id="yrepeat" type="number" style="width: 30px;" value="1" min="1" onchange="UpdateRepeat()" />
+        </div>
+        <!--<div>
+            <a>间隔：</a>
+            <input id="interval" type="number" style="width: 30px;" value="1" min="1" onchange="UpdateInterval()" />
+        </div>-->
+        <div>
+            <a>粗细：</a>
+            <input id="radius" class="range" type="range" step="0.01" value="0.05" min="0.03" max="0.07" oninput="ShowLineRText()"
+                   onchange="ChangeLineR()" style="background-size: 50% 100%;" />
+            <span id="radiusValue" style="vertical-align: middle;">0.05</span>
+        </div>
+        <div>
+            <a>拉力系数：</a>
+            <input id="stren" class="range" type="range" step="0.1" value="0" min="0" max="1" oninput="ShowStrenText()"
+                   onchange="ChangeStren()" style="background-size: 0% 100%;" />
+            <span id="strenValue" style="vertical-align: middle;">0.0</span>
+        </div>
+        <div>
+            <a>模型质量：</a>
+            <input id="quality" class="range" onmouseup="updateQuality()" oninput="ShowQualityText()" type="range"
+                   min="0.5" max="1.5" step="0.1" value="1.0" style="background-size: 50% 100%;">
+            <span id="qualityValue" style="vertical-align: middle;">1.0</span>
+        </div>
+        <div>
+            <a style="vertical-align: top;">可见：</a>
+            <ul id="visibleList" style="list-style: none;margin: 0;padding: 0; display:inline-block"></ul>
+        </div>
+    </div>
+    <button id="expandButton" onclick="openNav()" title="展开">&gt;</button>
+    <a id="tip">鼠标左键旋转，中键缩放，右键平移</a>
+    <a id="loadingText">加载中...</a>
+
+    <script type="text/javascript">
+        //打开侧栏
+        function openNav() {
+            document.getElementById("controlMenu").style.width = "220px";
+            document.getElementById("controlMenu").style.borderRightWidth = "1px";
+        }
+        //关闭侧栏
+        function closeNav() {
+            document.getElementById("controlMenu").style.width = "0";
+            document.getElementById("controlMenu").style.borderRightWidth = "0";
+        }
+        //显示粗细数字
+        function ShowLineRText() {
+            document.getElementById('radiusValue').innerHTML = parseFloat(document.getElementById('radius').value).toFixed(2);
+            ChangeBackSize(document.getElementById('radius'));
+        }
+        //显示质量数字
+        function ShowQualityText() {
+            document.getElementById('qualityValue').innerHTML = parseFloat(document.getElementById('quality').value).toFixed(1);
+            ChangeBackSize(document.getElementById('quality'));
+        }
+        //显示拉力数字
+        function ShowStrenText() {
+            document.getElementById('strenValue').innerHTML = parseFloat(document.getElementById('stren').value).toFixed(1);
+            ChangeBackSize(document.getElementById('stren'));
+        }
+        //改变滑动条背景色比例
+        function ChangeBackSize(e) {
+            e.style.backgroundSize = (e.value - e.min) * 100 / (e.max - e.min) + "% 100%";
+        }
+        //改变拉力
+        function ChangeStren() {
+            ChangeStrength(document.getElementById('stren').value);
+        }
+        //改变粗细
+        function ChangeLineR() {
+            ChangeRadius(document.getElementById('radius').value);
+        }
+
+    </script>
+    <script src="js/three.js"></script>
+    <script src="js/OrbitControls.js"></script>
+    <script src="js/Comb.js"></script>
+    <!--type="module"
+    <script src="./combData.json?callback=DataInfor"></script>-->
+</body>
+
+</html>

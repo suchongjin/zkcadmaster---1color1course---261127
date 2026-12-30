@@ -1,0 +1,123 @@
+﻿<Window x:Class="WarpKnittingCAD.NewCreateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WarpKnittingCAD"
+        xmlns:input="clr-namespace:System.Windows.Input;assembly=PresentationCore"
+        mc:Ignorable="d"
+        Title="{StaticResource ResourceKey=PatternParaSetting}" Height="380" Width="435" WindowStartupLocation="CenterOwner" ResizeMode="NoResize" 
+        WindowStyle="SingleBorderWindow" ShowInTaskbar="False" Closing="Window_Closing">
+    <Window.Resources>
+        <RoutedUICommand x:Key="Ok_Button"/>
+        <RoutedUICommand x:Key="Cancel_Button"/>
+        <local:NeedleTypeToSelectedIndexConverter x:Key="NeedleTypeToSelectedIndexConverter"/>
+    </Window.Resources>
+    <Window.CommandBindings>
+        <CommandBinding Command="{StaticResource Ok_Button}" Executed="OkButton_Click"/>
+        <CommandBinding Command="{StaticResource Cancel_Button}" Executed="CancelButton_Click"/>
+    </Window.CommandBindings>
+    <Window.InputBindings>
+        <KeyBinding Gesture="Enter" Command="{StaticResource Ok_Button}"/>
+        <KeyBinding Gesture="Esc" Command="{StaticResource Cancel_Button}"/>
+    </Window.InputBindings>
+    <Grid>
+        <Grid.Resources>
+            <Style TargetType="Label">
+                <Setter Property="HorizontalAlignment" Value="Left"/>
+                <Setter Property="VerticalAlignment" Value="Top"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+            </Style>
+            <Style TargetType="TextBox">
+                <Setter Property="HorizontalAlignment" Value="Left"/>
+                <Setter Property="VerticalAlignment" Value="Top"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+            </Style>
+            <Style TargetType="StackPanel">
+                <Setter Property="HorizontalAlignment" Value="Left"/>
+                <Setter Property="VerticalAlignment" Value="Top"/>
+            </Style>
+            <Style TargetType="ComboBox">
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="Height" Value="25"/>
+            </Style>
+            <Style TargetType="Button">
+                <Setter Property="VerticalAlignment" Value="Top"/>
+                <Setter Property="Height" Value="25"/>
+                <Setter Property="Width" Value="120"/>
+                <Setter Property="Background" Value="#FFF7F7F7"/>
+            </Style>
+        </Grid.Resources>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="428*"/>
+            <ColumnDefinition Width="7*"/>
+        </Grid.ColumnDefinitions>
+        <Label Name="lblProductName" Content="{DynamicResource ResourceKey=ProductName}"  Margin="25,30,0,0" HorizontalContentAlignment="Right" Width="70"/>
+        <Label Name="lblGauge" Content="{DynamicResource ResourceKey=Gauge}"  Margin="215,30,0,0" HorizontalContentAlignment="Right" Width="70"/>
+        <Label Name="lblPatternWidth" Content="{DynamicResource ResourceKey=PatternWidth}"  Margin="25,65,0,0" HorizontalContentAlignment="Right" Width="70"/>
+        <Label Name="lblPatternHeight" Content="{DynamicResource ResourceKey=PatternHeight}"  Margin="215,65,0,0" HorizontalContentAlignment="Right" Width="70"/>
+        <Label Name="lblMachineName" Content="{DynamicResource ResourceKey=MachineName}"  Margin="25,100,0,0" HorizontalContentAlignment="Right"  Width="70"/>
+        <Label Name="lblBarConfig" Content="{DynamicResource ResourceKey=BarConfig}"  Margin="215,100,0,0" HorizontalContentAlignment="Right" Width="70"/>
+
+        <TextBox x:Name="txtProductName" Height="25" Margin="95,31,0,0" Text="New" Width="90" TabIndex="0"/>
+        <TextBox x:Name="txtGauge" Text="E24" Height="25" Margin="285,31,0,0" MaxLength="3"  Width="90" TabIndex="1"/>
+        <TextBox x:Name="txtPatternWidth"  Height="25" Margin="95,66,0,0"  Text="20" Width="90" PreviewTextInput="TxtPatternWidth_PreviewTextInput" 
+                 input:InputMethod.IsInputMethodEnabled="False" MaxLength="5" TabIndex="2" LostFocus="TxtPatternWidth_LostFocus"/>
+        <TextBox x:Name="txtPatternHeight"  Height="25" Margin="285,66,0,0"  Text="20" Width="90" PreviewTextInput="TxtPatternHeight_PreviewTextInput" 
+                 input:InputMethod.IsInputMethodEnabled="False" MaxLength="5" TabIndex="3" LostFocus="TxtPatternHeight_LostFocus"/>
+        <StackPanel Width="90" Height="25" Margin="95,101,0,0">
+            <ComboBox x:Name="comboMachineName" SelectedIndex="0" TabIndex="4" SelectionChanged="MachineName_SelectionChanged">
+                      <!--DisplayMemberPath="MachineName"--> 
+            </ComboBox>
+        </StackPanel>
+        <StackPanel Width="90" Height="25" Margin="285,101,0,0">
+            <ComboBox x:Name="comboBarConfig" SelectedIndex="0" TabIndex="5" ItemsSource="{Binding ConfigMachines}"  DisplayMemberPath="Config"/>
+            <!--<ComboBoxItem>1</ComboBoxItem>
+                <ComboBoxItem>2</ComboBoxItem>-->
+        </StackPanel>
+
+        <Label Name="lblWalesDensity" Content="{DynamicResource ResourceKey=WalesDensity}" Margin="25,170,0,0" HorizontalContentAlignment="Right" Width="70"/>
+        <Label Name="lblCoursesDensity" Content="{DynamicResource ResourceKey=CoursesDensity}" Margin="215,170,0,0" HorizontalContentAlignment="Right" Width="70"/>
+        <Label Name="lblModel" Content="{DynamicResource ResourceKey=ModelSelection}" Margin="25,208,0,0" HorizontalContentAlignment="Right" Width="70"/>
+        <Label Name="lblJacFabricInfo" Content="{DynamicResource ResourceKey=JacFabricInfo}" Margin="215,208,0,0" HorizontalContentAlignment="Right" Width="70"/>
+        <TextBox x:Name="txtWalesDensity"  Height="25" Margin="95,170,0,0"  Text="16" Width="90"  PreviewTextInput="TxtWalesDensity_PreviewTextInput" 
+         input:InputMethod.IsInputMethodEnabled="False" TabIndex="7" LostFocus="TxtWalesDensity_LostFocus" TextChanged="txtWalesDensity_Change"/>
+        <TextBox x:Name="txtCoursesDensity"  Height="25" Margin="285,170,0,0"  Text="18" Width="90"  PreviewTextInput="TxtCoursesDensity_PreviewTextInput" 
+                input:InputMethod.IsInputMethodEnabled="False" TabIndex="6" LostFocus="TxtCoursesDensity_LostFocus" TextChanged="txtCoursesDensity_Change"/>
+        <StackPanel Width="90" Height="25" Margin="95,209,0,0">
+            <!--<ComboBox x:Name="patternModel" SelectedIndex="0" TabIndex="8" ItemsSource="{Binding Machines}" DisplayMemberPath="Model">-->
+            <ComboBox x:Name="patternModel" SelectedIndex="0" TabIndex="8">
+                <ComboBoxItem Content="{DynamicResource ResourceKey=MeshModel}"/>
+                <ComboBoxItem Content="{DynamicResource ResourceKey=_2ColorCustomModel}"/>
+                <ComboBoxItem Content="{DynamicResource ResourceKey=CrossPull}"/>
+            </ComboBox>
+        </StackPanel>
+        <!--<TextBox x:Name="txtJacRowNum" Text="2" Height="25" TabIndex="9" Margin="285,209,0,0" Width="110" LostFocus="TxtJacRowNum_LostFocus"/>-->
+        <StackPanel Width="90" Height="25" Margin="285,209,0,0">
+            <ComboBox x:Name="comboJacFabricInfo" TabIndex="9" SelectedIndex="0">
+                <!--SelectedIndex="{Binding Path=SelectedIndex, ElementName=comboMachineName, Converter={StaticResource NeedleTypeToSelectedIndexConverter}, Mode=OneWay}" >-->
+                <ComboBoxItem>1*2</ComboBoxItem>
+                <ComboBoxItem>1*4</ComboBoxItem>
+                <ComboBoxItem>2*2</ComboBoxItem>
+                <ComboBoxItem>2*4</ComboBoxItem>
+            </ComboBox>
+        </StackPanel>
+
+        <!-- 意匠横列数（designRowCourse）：单独一个下拉，不并入上方「意匠信息」——jacFabricInfo 在全仓到处 switch/Contains 解析，
+             混入横列数会引发大面积解析扩散。右列为只读提示，随选择同步说明花高与位图高的关系。 -->
+        <Label Name="lblDesignRowCourse" Content="{DynamicResource ResourceKey=DesignRowCourse}" Margin="25,246,0,0" HorizontalContentAlignment="Right" Width="70"/>
+        <StackPanel Width="90" Height="25" Margin="95,246,0,0">
+            <ComboBox x:Name="comboDesignRowCourse" TabIndex="10" SelectedIndex="1" SelectionChanged="DesignRowCourse_SelectionChanged">
+                <ComboBoxItem>1</ComboBoxItem>
+                <ComboBoxItem>2</ComboBoxItem>
+            </ComboBox>
+        </StackPanel>
+        <Label Name="lblRowCourseHint" Content="{DynamicResource ResourceKey=RowCourseHintTwo}" Margin="228,248,0,0" Width="150" FontSize="11" Foreground="Gray"/>
+
+        <Border BorderBrush="LightGray" BorderThickness="2" Height="130" Width="380" Margin="20,15,0,0" VerticalAlignment="Top" HorizontalAlignment="Left"/>
+        <Border BorderBrush="LightGray" BorderThickness="2" Height="130" Width="380" Margin="20,155,0,0" VerticalAlignment="Top" HorizontalAlignment="Left"/>
+        <Button x:Name="btnOK" Content="{DynamicResource ResourceKey=OkButton}" HorizontalAlignment="Left" Margin="80,300,0,0" Click="OkButton_Click" IsDefault="True" TabIndex="11"/>
+        <Button x:Name="btnCancel" Content="{DynamicResource ResourceKey=CancelButton}" HorizontalAlignment="Right" Margin="0,300,73,0" Click="CancelButton_Click" IsCancel="True" TabIndex="12"/>
+    </Grid>
+</Window>

@@ -1,0 +1,24 @@
+{
+  // ============ WarpKnittingCAD：修复 VS Code 对 WPF x:Name 字段的 CS0103 误报 ============
+  // 项目是旧式 .NET Framework 4.8 WPF 工程（非 SDK 风格），XAML 生成的 *.g.cs
+  // 必须经 MSBuild 标记编译产出；Roslyn LSP（含 C# Dev Kit）不会自动执行该步骤。
+  // 处理：1) 在 Visual Studio 里已"重新生成解决方案"（obj\x64\Debug\windows\*.g.cs 已就位）
+  //      2) 卸载 C# Dev Kit，改用对 legacy WPF 兼容最好的 OmniSharp 语言服务器。
+
+  // 使用 C# 扩展（ms-dotnettools.csharp）内置的 OmniSharp 模式，而非 Roslyn LSP
+  "dotnet.server.useOmnisharp": true,
+
+  // 明确加载解决方案（Dev Kit 卸载后该键可能提示"未识别"，无副作用；
+  // OmniSharp 本身也会自动发现根目录的 WarpKnittingCAD.sln）
+  "dotnet.defaultSolution": "WarpKnittingCAD.sln",
+
+  // 强制 .NET Framework 版 OmniSharp，走桌面 MSBuild，能完整跑 WPF 标记编译目标
+  "omnisharp.useModernNet": false,
+
+  // 一次性全量加载工程，保证 obj 下生成的 *.g.cs 进入设计期编译项
+  "omnisharp.enableMsBuildLoadProjectsOnDemand": false,
+
+  // 体验项
+  "omnisharp.enableEditorConfigSupport": true,
+  "omnisharp.enableRoslynAnalyzers": true
+}

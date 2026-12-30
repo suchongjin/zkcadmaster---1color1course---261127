@@ -1,0 +1,116 @@
+<Window x:Class="WarpKnittingCAD.windows.ParameterSettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WarpKnittingCAD.windows"
+        xmlns:wpf="clr-namespace:WarpKnittingCAD"
+        xmlns:comp="clr-namespace:WarpKnittingCAD.Components"
+        mc:Ignorable="d"
+        Title="{DynamicResource ResourceKey=ParamSettingsTitle}" Width="620" SizeToContent="Height"
+        Background="#F0F0F0" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        WindowStyle="SingleBorderWindow" ShowInTaskbar="False">
+    <Window.Resources>
+        <Style TargetType="TextBlock" x:Key="CellText">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="6,0"/>
+        </Style>
+        <Style TargetType="TextBox" x:Key="CellValue">
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="4"/>
+        </Style>
+        <Style TargetType="ComboBox" x:Key="CellCombo">
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="4"/>
+        </Style>
+    </Window.Resources>
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="215"/>
+            <ColumnDefinition Width="10"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 左分区 -->
+        <GroupBox Grid.Row="0" Grid.Column="0" Header="{DynamicResource ResourceKey=ParamSettingsLeftSection}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" MinWidth="90"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="40"/>
+                </Grid.RowDefinitions>
+                <!-- 1.垫纱宽度 -->
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource ResourceKey=LayingWidth}" Style="{StaticResource CellText}"/>
+                <TextBox x:Name="LayingWidthValue" Grid.Row="0" Grid.Column="1" Text="0.01" Style="{StaticResource CellValue}" Margin="4"/>
+                <!-- 2.垫纱颜色 -->
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource ResourceKey=LayingColor}" Style="{StaticResource CellText}"/>
+                <Border x:Name="LayingColorValue" Grid.Row="1" Grid.Column="1" Height="24" Margin="4" Background="#DAA520"
+                        BorderBrush="Gray" BorderThickness="1" CornerRadius="3"
+                        Cursor="Hand" MouseLeftButtonDown="LayingColor_MouseLeftButtonDown">
+                    <TextBlock x:Name="LayingColorText" Text="#DAA520" IsHitTestVisible="False"
+                               HorizontalAlignment="Left" Margin="4,0,0,0" VerticalAlignment="Center"/>
+                </Border>
+                <!-- 3.自动存储时间 -->
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource ResourceKey=AutoSaveTime}" Style="{StaticResource CellText}" Height="19" Margin="6,0,6,0"/>
+                <wpf:NumericUpDown x:Name="AutoSaveTimeValue" Grid.Row="2" Grid.Column="1" Value="3" Width="80" HorizontalAlignment="Left" Margin="4,0,0,0" Height="29" VerticalAlignment="Center"/>
+                <!-- 4.自定义工艺文件 -->
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource ResourceKey=CustomPatternFileName}" Style="{StaticResource CellText}"/>
+                <TextBox x:Name="CustomPatternFileNameValue" Grid.Row="3" Grid.Column="1" Style="{StaticResource CellValue}"/>
+                <!-- 5.平面仿真余量：让贴边线圈外伸部分不被裁掉，0=不留边 -->
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="{DynamicResource ResourceKey=SimMargin}" Style="{StaticResource CellText}"/>
+                <wpf:NumericUpDown x:Name="SimMarginValue" Grid.Row="4" Grid.Column="1" Value="0" Width="80" HorizontalAlignment="Left" Margin="4,0,0,0" Height="29" VerticalAlignment="Center"/>
+            </Grid>
+        </GroupBox>
+
+        <!-- 右分区 -->
+        <GroupBox Grid.Row="0" Grid.Column="2" Header="{DynamicResource ResourceKey=ParamSettingsRightSection}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" MinWidth="90"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="40"/>
+                </Grid.RowDefinitions>
+                <!-- 1.公司中文名 -->
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource ResourceKey=CompanyNameCN}" Style="{StaticResource CellText}"/>
+                <TextBox x:Name="CompanyNameCNValue" Grid.Row="0" Grid.Column="1" Style="{StaticResource CellValue}"/>
+                <!-- 2.公司英文名 -->
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource ResourceKey=CompanyNameEN}" Style="{StaticResource CellText}"/>
+                <TextBox x:Name="CompanyNameENValue" Grid.Row="1" Grid.Column="1" Style="{StaticResource CellValue}"/>
+                <!-- 3.光标模式 -->
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource ResourceKey=CursorMode}" Style="{StaticResource CellText}"/>
+                <ComboBox x:Name="CursorModeValue" Grid.Row="2" Grid.Column="1" Style="{StaticResource CellCombo}" Margin="4,8">
+                    <ComboBoxItem Tag="Default" Content="{DynamicResource ResourceKey=CursorModeDefault}" IsSelected="True"/>
+                    <ComboBoxItem Tag="Cross" Content="{DynamicResource ResourceKey=CursorModeCross}"/>
+                    <ComboBoxItem Tag="GridCross" Content="{DynamicResource ResourceKey=CursorModeGridCross}"/>
+                    <ComboBoxItem Tag="Hand" Content="{DynamicResource ResourceKey=CursorModeHand}"/>
+                </ComboBox>
+                <!-- 4.工艺密码 -->
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource ResourceKey=PatternPassword}" Style="{StaticResource CellText}"/>
+                <comp:PasswordBoxWithEye x:Name="PatternPasswordValue" Grid.Row="3" Grid.Column="1" Margin="4" VerticalAlignment="Center"/>
+            </Grid>
+        </GroupBox>
+
+        <!-- 确定/取消 -->
+        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="OKButton" Content="{DynamicResource ResourceKey=OkButton}" Click="OKButton_Click" IsDefault="True" Width="80" Height="26" Margin="10,0,0,0"/>
+            <Button x:Name="CancelButton" Content="{DynamicResource ResourceKey=CancelButton}" Click="CancelButton_Click" IsCancel="True" Width="80" Height="26" Margin="10,0,0,0"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,152 @@
+﻿<Window x:Class="WarpKnittingCAD.windows.UserCenterWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WarpKnittingCAD.windows"
+        mc:Ignorable="d"
+        Title="{DynamicResource ResourceKey=UserCenter}" Height="500" Width="330" ResizeMode="NoResize" WindowStyle="SingleBorderWindow" 
+        WindowStartupLocation="CenterOwner" AllowDrop="True" ShowInTaskbar="False">
+
+    <Window.Resources>
+        <Style x:Key="UserInfoTextStyle" TargetType="TextBlock">
+            <Setter Property="Margin" Value="8,7"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Foreground" Value="#555"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+        </Style>
+        <Style x:Key="LabelRight" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Margin" Value="0,6,8,6"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#333"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="120"/>      
+            <RowDefinition Height="*"/>        
+            <RowDefinition Height="Auto"/>     
+            <RowDefinition Height="Auto"/>     
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Grid Width="100" Height="100">
+                <Ellipse Fill="#E3F2FD" Stroke="#D0E8FB" StrokeThickness="1"/>
+                <TextBlock Text="{Binding CurrentUser.LoginName}" 
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           FontSize="16"
+                           FontWeight="Bold"
+                           Foreground="#333"
+                           TextTrimming="CharacterEllipsis"
+                           TextAlignment="Center"
+                           Margin="8,0,8,0"/>
+            </Grid>
+        </Grid>
+
+        <Grid Grid.Row="1" VerticalAlignment="Top" IsSharedSizeScope="True">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" SharedSizeGroup="LabelColumn"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 显式定义6行，高度自适应内容 -->
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="{StaticResource EmployeeId}" FontWeight="SemiBold" 
+               HorizontalAlignment="Right" Style="{StaticResource UserInfoTextStyle}"/>
+            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding CurrentUser.WorkNumber}" 
+               HorizontalAlignment="Left" Style="{StaticResource UserInfoTextStyle}"/>
+
+            <!-- 姓名 (Row 1) -->
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="{StaticResource RealName}" FontWeight="SemiBold" 
+               HorizontalAlignment="Right" Style="{StaticResource UserInfoTextStyle}"/>
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CurrentUser.UserName}" 
+               HorizontalAlignment="Left" Style="{StaticResource UserInfoTextStyle}"/>
+
+            <!-- 性别 (Row 2) -->
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="{StaticResource Gender}" FontWeight="SemiBold" 
+               HorizontalAlignment="Right" Style="{StaticResource UserInfoTextStyle}"/>
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CurrentUser.Sex}" 
+               HorizontalAlignment="Left" Style="{StaticResource UserInfoTextStyle}"/>
+
+            <!-- 电话 (Row 3) -->
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="{StaticResource PhoneNumber}" FontWeight="SemiBold" 
+               HorizontalAlignment="Right" Style="{StaticResource UserInfoTextStyle}"/>
+            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CurrentUser.Mobile}" 
+               HorizontalAlignment="Left" Style="{StaticResource UserInfoTextStyle}"/>
+
+            <!-- 权限 (Row 4) -->
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="{StaticResource Permission}" FontWeight="SemiBold" 
+               HorizontalAlignment="Right" Style="{StaticResource UserInfoTextStyle}"/>
+            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding CurrentUser.UserPermissions}" 
+               HorizontalAlignment="Left" Style="{StaticResource UserInfoTextStyle}"/>
+
+            <!-- 部门 (Row 5) -->
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="{StaticResource Department}" FontWeight="SemiBold" 
+               HorizontalAlignment="Right" Style="{StaticResource UserInfoTextStyle}"/>
+            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding CurrentUser.DeptId}" 
+               HorizontalAlignment="Left" Style="{StaticResource UserInfoTextStyle}"/>
+        </Grid>
+
+
+        <!-- 修改密码 -->
+        <Border Grid.Row="2" x:Name="PasswordEditPanel" Visibility="Collapsed" Margin="0,12,0,0" Padding="12" Background="#FBFBFB" CornerRadius="6" BorderBrush="#E6E6E6" BorderThickness="1">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <!-- 标签列不能写死 110：中文“当前密码：”宽约 65 够用，英文“Confirm Password:”会被列宽夹住。
+                         Auto+MinWidth 使中文下仍为 110（与改动前一致），英文下按最宽标签撑开，输入框列(*)吸收剩余。 -->
+                    <ColumnDefinition Width="Auto" MinWidth="110"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 三个字段标签与下面两个按钮原先是硬编码中文字面量，英文界面下会中英混排；
+                     改用本窗口既有惯例 StaticResource（与 L66-99/L139 一致）：缺键会当场抛异常而非静默留空，
+                     且本窗口为 ShowDialog 模态（MainWindow.xaml.cs L19463）、语言切换钮在宿主窗口上，二者不可能并存，
+                     不存在“开着它切语言不回填”的问题。 -->
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="{StaticResource CurrentPassword}" Style="{StaticResource LabelRight}"/>
+                <PasswordBox Grid.Row="0" Grid.Column="1" x:Name="OldPasswordBox" Margin="0,6" MinWidth="130" Padding="6"
+                             InputMethod.IsInputMethodEnabled="False"/>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="{StaticResource NewPassword}" Style="{StaticResource LabelRight}"/>
+                <PasswordBox Grid.Row="1" Grid.Column="1" x:Name="NewPasswordBox" Margin="0,6" MinWidth="130" Padding="6"
+                             InputMethod.IsInputMethodEnabled="False"/>
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="{StaticResource ConfirmPassword}" Style="{StaticResource LabelRight}"/>
+                <PasswordBox Grid.Row="2" Grid.Column="1" x:Name="ConfirmPasswordBox" Margin="0,6" MinWidth="130" Padding="6"
+                             InputMethod.IsInputMethodEnabled="False"/>
+
+                <!-- 保存/取消 -->
+                <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                    <Button x:Name="CancelPasswordButton" Content="{StaticResource CancelButton}" Click="CancelPasswordButton_Click" MinWidth="80" Margin="0,0,8,0" Padding="8,4" />
+                    <Button x:Name="SavePasswordButton" Content="{StaticResource SaveButton}" Click="SavePasswordButton_Click" MinWidth="80" Background="#4CAF50" Foreground="White" Padding="8,4" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 底部主按钮 -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+            <!-- 宽度不能写死：Padding="20,8" 左右共吃掉 40px，原 Width=130 只剩 90px 文本区，
+                 中文“修改密码”够用，英文“Change Password”被截。改 MinWidth 后中文下仍为 130（观感不变），
+                 英文下按内容自动撑开；窗口 330、内容区 294，撑开后的宽度仍容得下。 -->
+            <Button x:Name="ChangePasswordButton" Content="{StaticResource ResourceKey = ChangePassword}" Click="ChangePasswordButton_Click"
+                    Padding="20,8" MinWidth="130" Background="#2196F3" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+        </StackPanel>
+    </Grid>
+</Window>

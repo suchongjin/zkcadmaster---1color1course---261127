@@ -1,0 +1,1364 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\packages\CefSharp.Common.158.0.70\build\CefSharp.Common.props" Condition="Exists('..\packages\CefSharp.Common.158.0.70\build\CefSharp.Common.props')" />
+  <Import Project="..\packages\chromiumembeddedframework.runtime.win-x86.158.0.7\build\chromiumembeddedframework.runtime.win-x86.props" Condition="Exists('..\packages\chromiumembeddedframework.runtime.win-x86.158.0.7\build\chromiumembeddedframework.runtime.win-x86.props')" />
+  <Import Project="..\packages\chromiumembeddedframework.runtime.win-x64.158.0.7\build\chromiumembeddedframework.runtime.win-x64.props" Condition="Exists('..\packages\chromiumembeddedframework.runtime.win-x64.158.0.7\build\chromiumembeddedframework.runtime.win-x64.props')" />
+  <Import Project="..\packages\chromiumembeddedframework.runtime.win-arm64.158.0.7\build\chromiumembeddedframework.runtime.win-arm64.props" Condition="Exists('..\packages\chromiumembeddedframework.runtime.win-arm64.158.0.7\build\chromiumembeddedframework.runtime.win-arm64.props')" />
+  <Import Project="..\packages\EntityFramework.6.5.1\build\EntityFramework.props" Condition="Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.props')" />
+  <Import Project="..\packages\Microsoft.ML.CpuMath.3.0.1\build\netstandard2.0\Microsoft.ML.CpuMath.props" Condition="Exists('..\packages\Microsoft.ML.CpuMath.3.0.1\build\netstandard2.0\Microsoft.ML.CpuMath.props')" />
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{03DC201A-7D2A-40F4-AF65-6E08CFDB9A23}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>WarpKnittingCAD</RootNamespace>
+    <AssemblyName>ZKCAD</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <ProjectTypeGuids>{60dc8134-eba5-43b8-bcc9-bb4bc16c2548};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+    <WarningLevel>4</WarningLevel>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <Deterministic>False</Deterministic>
+    <NuGetPackageImportStamp>
+    </NuGetPackageImportStamp>
+    <TargetFrameworkProfile />
+    <!-- 【ClickOnce 发布配置已移除】原 IsWebBootstrapper/PublishUrl/Install/InstallFrom/Update*/MapFileExtensions/
+         InstallUrl/ApplicationRevision/ApplicationVersion/UseApplicationTrust/PublishWizardCompleted/BootstrapperEnabled
+         这组属性会让 MSBuild 走 GenerateApplicationManifest 生成外部清单 ZKCAD.exe.manifest，带来两个后果：
+         ① 清单生成器明确拒绝 requestedExecutionLevel=requireAdministrator（error MSB3190），整个构建中止；
+         ② 即便构建通过，那份外部清单也是 14:17 之类旧时刻产出的，其生效节点停留在 asInvoker，
+            遮蔽了 app.manifest 里真正的设置 —— 表现就是"改了清单怎么还是不弹 UAC"。
+         移除后不再生成外部清单，CSC 直接把下面 <ApplicationManifest>Properties\app.manifest</ApplicationManifest>
+         内嵌进 exe，requireAdministrator 才真正落到二进制里。
+         注意：若将来要恢复 VS「发布」页（D:\PublishProgram），必须先把 app.manifest 改回 asInvoker，二者互斥。
+         运行期无任何影响：全项目只有 App.DeleteAppPublishFolder() 与 app.publish 相关，它本就是主动清理该目录的。 -->
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>x64</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>TRACE;DEBUG;ENABLE_DEBUG; ENABLE_PATTERN; ENABLE_TRPPLE_JAC; ENABLE_SGW;</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>9.0</LangVersion>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE;ENABLE_TRPPLE_JAC;ENABLE_SGW;</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>9.0</LangVersion>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ManifestCertificateThumbprint>BB9FC4A5F0C70DF331D82FA64D757CEB4CE035B9</ManifestCertificateThumbprint>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ManifestKeyFile>WarpKnittingCAD_TemporaryKey.pfx</ManifestKeyFile>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- 【必须为 false，否则自动提权失效且构建报错】此属性经 Microsoft.Common.CurrentVersion.targets L275
+         （WinExe/Exe 项目 GenerateClickOnceManifests = $(GenerateManifests)）决定走哪条清单分支：
+         true  → targets L4186 _SetExternalWin32ManifestProperties：产出外部 ZKCAD.exe.manifest，
+                 并由 GenerateApplicationManifest(L4362) 拒绝 requireAdministrator（error MSB3190，构建中止）；
+                 即使构建侥幸留下旧外部清单，其生效节点也会遮蔽 app.manifest 的新设置。
+         false → targets L4207 _SetEmbeddedWin32ManifestProperties：EmbeddedWin32Manifest = $(ApplicationManifest)，
+                 即由 CSC 把 Properties\app.manifest 内嵌进 exe 的 RT_MANIFEST，
+                 requestedExecutionLevel=requireAdministrator 与 DPI PerMonitorV2 声明才真正落到二进制里。
+         注意：VS「项目属性-安全性」页可能把它重新勾回 true，届时 app.manifest 的提权设置会再次失效。 -->
+    <GenerateManifests>false</GenerateManifests>
+  </PropertyGroup>
+  <PropertyGroup>
+    <SignManifests>false</SignManifests>
+  </PropertyGroup>
+  <PropertyGroup>
+    <TargetZone>LocalIntranet</TargetZone>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationManifest>Properties\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationIcon>logo.ico</ApplicationIcon>
+  </PropertyGroup>
+  <PropertyGroup>
+    <StartupObject>WarpKnittingCAD.App</StartupObject>
+  </PropertyGroup>
+  <PropertyGroup>
+    <SignAssembly>false</SignAssembly>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
+    <DebugSymbols>true</DebugSymbols>
+    <OutputPath>bin\x64\Debug\</OutputPath>
+    <DefineConstants>TRACE;DEBUG;ENABLE_DEBUG; ENABLE_TRPPLE_JAC; ENABLE_SGW;</DefineConstants>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DebugType>full</DebugType>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>9.0</LangVersion>
+    <ErrorReport>prompt</ErrorReport>
+    <Prefer32Bit>true</Prefer32Bit>
+    <Optimize>false</Optimize>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">
+    <OutputPath>bin\x64\Release\</OutputPath>
+    <DefineConstants>TRACE;ENABLE_TRPPLE_JAC;ENABLE_SGW;</DefineConstants>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Optimize>true</Optimize>
+    <DebugType>pdbonly</DebugType>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>9.0</LangVersion>
+    <ErrorReport>prompt</ErrorReport>
+    <Prefer32Bit>true</Prefer32Bit>
+  </PropertyGroup>
+  <PropertyGroup>
+    <AssemblyOriginatorKeyFile>KeyPair.snk</AssemblyOriginatorKeyFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Accord, Version=3.8.0.0, Culture=neutral, PublicKeyToken=fa1a88e29555ccf7, processorArchitecture=MSIL">
+      <HintPath>..\packages\Accord.3.8.0\lib\net462\Accord.dll</HintPath>
+    </Reference>
+    <Reference Include="Accord.MachineLearning, Version=3.8.0.0, Culture=neutral, PublicKeyToken=fa1a88e29555ccf7, processorArchitecture=MSIL">
+      <HintPath>..\packages\Accord.MachineLearning.3.8.0\lib\net462\Accord.MachineLearning.dll</HintPath>
+    </Reference>
+    <Reference Include="Accord.Math, Version=3.8.0.0, Culture=neutral, PublicKeyToken=fa1a88e29555ccf7, processorArchitecture=MSIL">
+      <HintPath>..\packages\Accord.Math.3.8.0\lib\net462\Accord.Math.dll</HintPath>
+    </Reference>
+    <Reference Include="Accord.Math.Core, Version=3.8.0.0, Culture=neutral, PublicKeyToken=fa1a88e29555ccf7, processorArchitecture=MSIL">
+      <HintPath>..\packages\Accord.Math.3.8.0\lib\net462\Accord.Math.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Accord.Statistics, Version=3.8.0.0, Culture=neutral, PublicKeyToken=fa1a88e29555ccf7, processorArchitecture=MSIL">
+      <HintPath>..\packages\Accord.Statistics.3.8.0\lib\net462\Accord.Statistics.dll</HintPath>
+    </Reference>
+    <Reference Include="BouncyCastle.Cryptography, Version=2.0.0.0, Culture=neutral, PublicKeyToken=072edcf4a5328938, processorArchitecture=MSIL">
+      <HintPath>..\packages\BouncyCastle.Cryptography.2.6.2\lib\net461\BouncyCastle.Cryptography.dll</HintPath>
+    </Reference>
+    <Reference Include="CefSharp, Version=158.0.70.0, Culture=neutral, PublicKeyToken=40c4b6fc221f4138, processorArchitecture=MSIL">
+      <HintPath>..\packages\CefSharp.Common.158.0.70\lib\net462\CefSharp.dll</HintPath>
+    </Reference>
+    <Reference Include="CefSharp.Core, Version=158.0.70.0, Culture=neutral, PublicKeyToken=40c4b6fc221f4138, processorArchitecture=MSIL">
+      <HintPath>..\packages\CefSharp.Common.158.0.70\lib\net462\CefSharp.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="CefSharp.Wpf, Version=158.0.70.0, Culture=neutral, PublicKeyToken=40c4b6fc221f4138, processorArchitecture=MSIL">
+      <HintPath>..\packages\CefSharp.Wpf.158.0.70\lib\net462\CefSharp.Wpf.dll</HintPath>
+    </Reference>
+    <Reference Include="ControlzEx, Version=4.0.0.0, Culture=neutral, PublicKeyToken=69f1c32f803d307e, processorArchitecture=MSIL">
+      <HintPath>..\packages\ControlzEx.4.4.0\lib\net462\ControlzEx.dll</HintPath>
+    </Reference>
+    <Reference Include="DotNetZip, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\DotNetZip.NetStandard.1.12.0\lib\netstandard2.0\DotNetZip.dll</HintPath>
+    </Reference>
+    <Reference Include="EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.5.1\lib\net45\EntityFramework.dll</HintPath>
+    </Reference>
+    <Reference Include="EntityFramework.SqlServer, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.5.1\lib\net45\EntityFramework.SqlServer.dll</HintPath>
+    </Reference>
+    <Reference Include="ExtraFunc, Version=2.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\ExtraFunction\protected\ExtraFunc.dll</HintPath>
+    </Reference>
+    <Reference Include="Fluent, Version=8.0.0.0, Culture=neutral, PublicKeyToken=3e436e32a8c5546f, processorArchitecture=MSIL">
+      <HintPath>..\packages\Fluent.Ribbon.8.0.3\lib\net462\Fluent.dll</HintPath>
+    </Reference>
+    <Reference Include="Google.Protobuf, Version=3.32.0.0, Culture=neutral, PublicKeyToken=a7d26565bac4d604, processorArchitecture=MSIL">
+      <HintPath>..\packages\Google.Protobuf.3.32.0\lib\net45\Google.Protobuf.dll</HintPath>
+    </Reference>
+    <Reference Include="HelixToolkit.Wpf, Version=2.25.0.0, Culture=neutral, PublicKeyToken=52aa3500039caf0d, processorArchitecture=MSIL">
+      <HintPath>..\packages\HelixToolkit.Wpf.2.25.0\lib\net462\HelixToolkit.Wpf.dll</HintPath>
+    </Reference>
+    <Reference Include="ICSharpCode.SharpZipLib, Version=1.4.2.13, Culture=neutral, PublicKeyToken=1b03e6acf1164f73, processorArchitecture=MSIL">
+      <HintPath>..\packages\SharpZipLib.1.4.2\lib\netstandard2.0\ICSharpCode.SharpZipLib.dll</HintPath>
+    </Reference>
+    <Reference Include="itext.barcodes, Version=9.8.0.0, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
+      <HintPath>..\packages\itext.9.8.0\lib\net461\itext.barcodes.dll</HintPath>
+    </Reference>
+    <Reference Include="itext.bouncy-castle-connector, Version=9.8.0.0, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
+      <HintPath>..\packages\itext.9.8.0\lib\net461\itext.bouncy-castle-connector.dll</HintPath>
+    </Reference>
+    <Reference Include="itext.commons, Version=9.8.0.0, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
+      <HintPath>..\packages\itext.commons.9.8.0\lib\net461\itext.commons.dll</HintPath>
+    </Reference>
+    <Reference Include="itext.forms, Version=9.8.0.0, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
+      <HintPath>..\packages\itext.9.8.0\lib\net461\itext.forms.dll</HintPath>
+    </Reference>
+    <Reference Include="itext.io, Version=9.8.0.0, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
+      <HintPath>..\packages\itext.9.8.0\lib\net461\itext.io.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Bcl.AsyncInterfaces, Version=11.0.0.1, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Bcl.AsyncInterfaces.11.0.1\lib\net462\Microsoft.Bcl.AsyncInterfaces.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.DependencyInjection, Version=11.0.0.1, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Extensions.DependencyInjection.11.0.1\lib\net462\Microsoft.Extensions.DependencyInjection.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.DependencyInjection.Abstractions, Version=11.0.0.1, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Extensions.DependencyInjection.Abstractions.11.0.1\lib\net462\Microsoft.Extensions.DependencyInjection.Abstractions.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Logging, Version=11.0.0.1, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Extensions.Logging.11.0.1\lib\net462\Microsoft.Extensions.Logging.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Logging.Abstractions, Version=11.0.0.1, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Extensions.Logging.Abstractions.11.0.1\lib\net462\Microsoft.Extensions.Logging.Abstractions.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Options, Version=11.0.0.1, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Extensions.Options.11.0.1\lib\net462\Microsoft.Extensions.Options.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Primitives, Version=11.0.0.1, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Extensions.Primitives.11.0.1\lib\net462\Microsoft.Extensions.Primitives.dll</HintPath>
+    </Reference>
+    <Reference Include="PdfSharp-wpf">
+      <HintPath>..\packages\PDFsharp-wpf.1.50.5147\lib\net30\PdfSharp-wpf.dll</HintPath>
+    </Reference>
+    <Reference Include="itext.kernel, Version=9.8.0.0, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
+      <HintPath>..\packages\itext.9.8.0\lib\net461\itext.kernel.dll</HintPath>
+    </Reference>
+    <Reference Include="itext.layout, Version=9.8.0.0, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
+      <HintPath>..\packages\itext.9.8.0\lib\net461\itext.layout.dll</HintPath>
+    </Reference>
+    <Reference Include="itext.pdfa, Version=9.8.0.0, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
+      <HintPath>..\packages\itext.9.8.0\lib\net461\itext.pdfa.dll</HintPath>
+    </Reference>
+    <Reference Include="itext.pdfua, Version=9.8.0.0, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
+      <HintPath>..\packages\itext.9.8.0\lib\net461\itext.pdfua.dll</HintPath>
+    </Reference>
+    <Reference Include="itext.sign, Version=9.8.0.0, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
+      <HintPath>..\packages\itext.9.8.0\lib\net461\itext.sign.dll</HintPath>
+    </Reference>
+    <Reference Include="itext.styledxmlparser, Version=9.8.0.0, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
+      <HintPath>..\packages\itext.9.8.0\lib\net461\itext.styledxmlparser.dll</HintPath>
+    </Reference>
+    <Reference Include="itext.svg, Version=9.8.0.0, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
+      <HintPath>..\packages\itext.9.8.0\lib\net461\itext.svg.dll</HintPath>
+    </Reference>
+    <Reference Include="K4os.Compression.LZ4, Version=1.3.8.0, Culture=neutral, PublicKeyToken=2186fa9121ef231d, processorArchitecture=MSIL">
+      <HintPath>..\packages\K4os.Compression.LZ4.1.3.8\lib\net462\K4os.Compression.LZ4.dll</HintPath>
+    </Reference>
+    <Reference Include="K4os.Compression.LZ4.Streams, Version=1.3.8.0, Culture=neutral, PublicKeyToken=2186fa9121ef231d, processorArchitecture=MSIL">
+      <HintPath>..\packages\K4os.Compression.LZ4.Streams.1.3.8\lib\net462\K4os.Compression.LZ4.Streams.dll</HintPath>
+    </Reference>
+    <Reference Include="K4os.Hash.xxHash, Version=1.0.8.0, Culture=neutral, PublicKeyToken=32cd54395057cec3, processorArchitecture=MSIL">
+      <HintPath>..\packages\K4os.Hash.xxHash.1.0.8\lib\net462\K4os.Hash.xxHash.dll</HintPath>
+    </Reference>
+    <Reference Include="Mapster, Version=7.3.0.0, Culture=neutral, PublicKeyToken=2f39883af23c29a8, processorArchitecture=MSIL">
+      <HintPath>..\packages\Mapster.7.3.0\lib\netstandard2.0\Mapster.dll</HintPath>
+    </Reference>
+    <Reference Include="Mapster.Core, Version=1.2.0.0, Culture=neutral, PublicKeyToken=e64997d676a9c1d3, processorArchitecture=MSIL">
+      <HintPath>..\packages\Mapster.Core.1.2.0\lib\net45\Mapster.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Bcl.Numerics, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Bcl.Numerics.8.0.0\lib\net462\Microsoft.Bcl.Numerics.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Configuration, Version=10.0.0.8, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Extensions.Configuration.10.0.8\lib\net462\Microsoft.Extensions.Configuration.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Configuration.Abstractions, Version=10.0.0.8, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Extensions.Configuration.Abstractions.10.0.8\lib\net462\Microsoft.Extensions.Configuration.Abstractions.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Configuration.FileExtensions, Version=9.0.0.10, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Extensions.Configuration.FileExtensions.9.0.10\lib\net462\Microsoft.Extensions.Configuration.FileExtensions.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Configuration.Json, Version=9.0.0.10, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Extensions.Configuration.Json.9.0.10\lib\net462\Microsoft.Extensions.Configuration.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.FileProviders.Abstractions, Version=9.0.0.10, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Extensions.FileProviders.Abstractions.9.0.10\lib\net462\Microsoft.Extensions.FileProviders.Abstractions.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.FileProviders.Physical, Version=9.0.0.10, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Extensions.FileProviders.Physical.9.0.10\lib\net462\Microsoft.Extensions.FileProviders.Physical.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.FileSystemGlobbing, Version=9.0.0.10, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Extensions.FileSystemGlobbing.9.0.10\lib\net462\Microsoft.Extensions.FileSystemGlobbing.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.ML.CpuMath, Version=1.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.ML.CpuMath.3.0.1\lib\netstandard2.0\Microsoft.ML.CpuMath.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.ML.DataView, Version=1.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.ML.DataView.3.0.1\lib\netstandard2.0\Microsoft.ML.DataView.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Win32.Primitives, Version=4.0.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Win32.Primitives.4.0.1\lib\net46\Microsoft.Win32.Primitives.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.WindowsAPICodePack, Version=8.0.12.0, Culture=neutral, PublicKeyToken=8afb38e9204fc0a9, processorArchitecture=MSIL">
+      <HintPath>..\packages\WindowsAPICodePack.8.0.12\lib\net48\Microsoft.WindowsAPICodePack.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.WindowsAPICodePack.Core, Version=8.0.12.0, Culture=neutral, PublicKeyToken=8afb38e9204fc0a9, processorArchitecture=MSIL">
+      <HintPath>..\packages\WindowsAPICodePack.8.0.12\lib\net48\Microsoft.WindowsAPICodePack.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.WindowsAPICodePack.ExtendedLinguisticServices, Version=8.0.12.0, Culture=neutral, PublicKeyToken=8afb38e9204fc0a9, processorArchitecture=MSIL">
+      <HintPath>..\packages\WindowsAPICodePack.8.0.12\lib\net48\Microsoft.WindowsAPICodePack.ExtendedLinguisticServices.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.WindowsAPICodePack.Sensors, Version=8.0.12.0, Culture=neutral, PublicKeyToken=8afb38e9204fc0a9, processorArchitecture=MSIL">
+      <HintPath>..\packages\WindowsAPICodePack.8.0.12\lib\net48\Microsoft.WindowsAPICodePack.Sensors.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.WindowsAPICodePack.Shell, Version=8.0.12.0, Culture=neutral, PublicKeyToken=8afb38e9204fc0a9, processorArchitecture=MSIL">
+      <HintPath>..\packages\WindowsAPICodePack.8.0.12\lib\net48\Microsoft.WindowsAPICodePack.Shell.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.WindowsAPICodePack.ShellExtensions, Version=8.0.12.0, Culture=neutral, PublicKeyToken=8afb38e9204fc0a9, processorArchitecture=MSIL">
+      <HintPath>..\packages\WindowsAPICodePack.8.0.12\lib\net48\Microsoft.WindowsAPICodePack.ShellExtensions.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Xaml.Behaviors, Version=1.1.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Xaml.Behaviors.Wpf.1.1.19\lib\net45\Microsoft.Xaml.Behaviors.dll</HintPath>
+    </Reference>
+    <Reference Include="MySql.Data, Version=9.5.0.0, Culture=neutral, PublicKeyToken=c5687fc88969c44d, processorArchitecture=MSIL">
+      <HintPath>..\packages\MySql.Data.9.5.0\lib\net48\MySql.Data.dll</HintPath>
+    </Reference>
+    <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
+      <HintPath>..\packages\Newtonsoft.Json.13.0.1\lib\net45\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="QRCoder, Version=1.8.0.0, Culture=neutral, PublicKeyToken=c4ed5b9ae8358a28, processorArchitecture=MSIL">
+      <HintPath>..\packages\QRCoder.1.8.0\lib\net40\QRCoder.dll</HintPath>
+    </Reference>
+    <Reference Include="ReachFramework" />
+    <Reference Include="Serilog, Version=4.3.0.0, Culture=neutral, PublicKeyToken=24c2f752a8e58a10, processorArchitecture=MSIL">
+      <HintPath>..\packages\Serilog.4.3.1\lib\net471\Serilog.dll</HintPath>
+    </Reference>
+    <Reference Include="Serilog.Sinks.File, Version=7.0.0.0, Culture=neutral, PublicKeyToken=24c2f752a8e58a10, processorArchitecture=MSIL">
+      <HintPath>..\packages\Serilog.Sinks.File.7.0.0\lib\net471\Serilog.Sinks.File.dll</HintPath>
+    </Reference>
+    <Reference Include="SqlSugar, Version=5.1.4.205, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\SqlSugar.5.1.4.205\lib\SqlSugar.dll</HintPath>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.AppContext, Version=4.1.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.AppContext.4.1.0\lib\net463\System.AppContext.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Buffers, Version=4.0.5.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Buffers.4.6.1\lib\net462\System.Buffers.dll</HintPath>
+    </Reference>
+    <Reference Include="System.CodeDom, Version=4.0.1.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.CodeDom.4.5.0\lib\net461\System.CodeDom.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Collections.Immutable, Version=11.0.0.1, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Collections.Immutable.11.0.1\lib\net462\System.Collections.Immutable.dll</HintPath>
+    </Reference>
+    <Reference Include="System.ComponentModel.Composition" />
+    <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Configuration.ConfigurationManager, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Configuration.ConfigurationManager.8.0.0\lib\net462\System.Configuration.ConfigurationManager.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Console, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Console.4.0.0\lib\net46\System.Console.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Data" />
+    <Reference Include="System.Data.SQLite, Version=2.0.2.0, Culture=neutral, PublicKeyToken=db937bc2d44ff139, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Data.SQLite.2.0.2\lib\net471\System.Data.SQLite.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Data.SQLite.EF6, Version=2.0.2.0, Culture=neutral, PublicKeyToken=db937bc2d44ff139, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Data.SQLite.EF6.2.0.2\lib\net471\System.Data.SQLite.EF6.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Diagnostics.DiagnosticSource, Version=11.0.0.1, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Diagnostics.DiagnosticSource.11.0.1\lib\net462\System.Diagnostics.DiagnosticSource.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Diagnostics.Tracing, Version=4.1.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Diagnostics.Tracing.4.1.0\lib\net462\System.Diagnostics.Tracing.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Globalization.Calendars, Version=4.0.2.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Globalization.Calendars.4.3.0\lib\net46\System.Globalization.Calendars.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.IO, Version=4.1.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.IO.4.3.0\lib\net462\System.IO.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.IO.Compression, Version=4.1.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.IO.Compression.4.1.0\lib\net46\System.IO.Compression.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.IO.Compression.ZipFile, Version=4.0.2.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.IO.Compression.ZipFile.4.3.0\lib\net46\System.IO.Compression.ZipFile.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.IO.FileSystem, Version=4.0.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.IO.FileSystem.4.0.1\lib\net46\System.IO.FileSystem.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.IO.FileSystem.Primitives, Version=4.0.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.IO.FileSystem.Primitives.4.0.1\lib\net46\System.IO.FileSystem.Primitives.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.IO.Pipelines, Version=9.0.0.10, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.IO.Pipelines.9.0.10\lib\net462\System.IO.Pipelines.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Linq, Version=4.1.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Linq.4.1.0\lib\net463\System.Linq.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Linq.Expressions, Version=4.1.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Linq.Expressions.4.1.0\lib\net463\System.Linq.Expressions.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Management" />
+    <Reference Include="System.Memory, Version=4.0.5.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Memory.4.6.3\lib\net462\System.Memory.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Net.Http, Version=4.1.1.3, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Net.Http.4.3.4\lib\net46\System.Net.Http.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Net.Sockets, Version=4.1.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Net.Sockets.4.3.0\lib\net46\System.Net.Sockets.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Numerics" />
+    <Reference Include="System.Numerics.Tensors, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Numerics.Tensors.8.0.0\lib\net462\System.Numerics.Tensors.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Numerics.Vectors, Version=4.1.6.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Numerics.Vectors.4.6.1\lib\net462\System.Numerics.Vectors.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Reflection, Version=4.1.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Reflection.4.1.0\lib\net462\System.Reflection.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Runtime, Version=4.1.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Runtime.4.3.0\lib\net462\System.Runtime.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Runtime.CompilerServices.Unsafe, Version=6.0.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Runtime.CompilerServices.Unsafe.6.1.2\lib\net462\System.Runtime.CompilerServices.Unsafe.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Runtime.Extensions, Version=4.1.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Runtime.Extensions.4.1.0\lib\net462\System.Runtime.Extensions.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Runtime.InteropServices, Version=4.1.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Runtime.InteropServices.4.1.0\lib\net462\System.Runtime.InteropServices.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Runtime.InteropServices.RuntimeInformation, Version=4.0.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Runtime.InteropServices.RuntimeInformation.4.3.0\lib\net45\System.Runtime.InteropServices.RuntimeInformation.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Security" />
+    <Reference Include="System.Security.AccessControl, Version=6.0.0.1, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Security.AccessControl.6.0.1\lib\net461\System.Security.AccessControl.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Security.Cryptography.Algorithms, Version=4.2.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Security.Cryptography.Algorithms.4.3.1\lib\net463\System.Security.Cryptography.Algorithms.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Security.Cryptography.Encoding, Version=4.0.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Security.Cryptography.Encoding.4.3.0\lib\net46\System.Security.Cryptography.Encoding.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Security.Cryptography.Primitives, Version=4.0.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Security.Cryptography.Primitives.4.3.0\lib\net46\System.Security.Cryptography.Primitives.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Security.Cryptography.X509Certificates, Version=4.1.1.2, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Security.Cryptography.X509Certificates.4.3.2\lib\net461\System.Security.Cryptography.X509Certificates.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Security.Cryptography.Xml, Version=6.0.0.2, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Security.Cryptography.Xml.6.0.2\lib\net461\System.Security.Cryptography.Xml.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Security.Principal.Windows, Version=5.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Security.Principal.Windows.5.0.0\lib\net461\System.Security.Principal.Windows.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Text.Encoding.CodePages, Version=9.0.0.2, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Text.Encoding.CodePages.9.0.2\lib\net462\System.Text.Encoding.CodePages.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Text.Encodings.Web, Version=9.0.0.10, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Text.Encodings.Web.9.0.10\lib\net462\System.Text.Encodings.Web.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Text.Json, Version=9.0.0.10, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Text.Json.9.0.10\lib\net462\System.Text.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Text.RegularExpressions, Version=4.1.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Text.RegularExpressions.4.1.0\lib\net463\System.Text.RegularExpressions.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Threading.Tasks.Extensions, Version=4.2.4.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Threading.Tasks.Extensions.4.6.3\lib\net462\System.Threading.Tasks.Extensions.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Transactions" />
+    <Reference Include="System.ValueTuple" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="System.Xaml">
+      <RequiredTargetFramework>4.0</RequiredTargetFramework>
+    </Reference>
+    <Reference Include="System.Xml.ReaderWriter, Version=4.1.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Xml.ReaderWriter.4.3.1\lib\net46\System.Xml.ReaderWriter.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="UIAutomationProvider" />
+    <Reference Include="UIAutomationTypes" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsFormsIntegration" />
+    <Reference Include="WriteableBitmapEx.Wpf, Version=1.6.8.0, Culture=neutral, PublicKeyToken=50375ca6144f1c69, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\WriteableBitmapEx.Wpf.dll</HintPath>
+    </Reference>
+    <Reference Include="Xceed.Wpf.AvalonDock, Version=4.0.0.0, Culture=neutral, PublicKeyToken=3e4669d2f30244f4, processorArchitecture=MSIL">
+      <HintPath>..\packages\Extended.Wpf.Toolkit.4.0.2\lib\net40\Xceed.Wpf.AvalonDock.dll</HintPath>
+    </Reference>
+    <Reference Include="Xceed.Wpf.AvalonDock.Themes.Aero, Version=4.0.0.0, Culture=neutral, PublicKeyToken=3e4669d2f30244f4, processorArchitecture=MSIL">
+      <HintPath>..\packages\Extended.Wpf.Toolkit.4.0.2\lib\net40\Xceed.Wpf.AvalonDock.Themes.Aero.dll</HintPath>
+    </Reference>
+    <Reference Include="Xceed.Wpf.AvalonDock.Themes.Metro, Version=4.0.0.0, Culture=neutral, PublicKeyToken=3e4669d2f30244f4, processorArchitecture=MSIL">
+      <HintPath>..\packages\Extended.Wpf.Toolkit.4.0.2\lib\net40\Xceed.Wpf.AvalonDock.Themes.Metro.dll</HintPath>
+    </Reference>
+    <Reference Include="Xceed.Wpf.AvalonDock.Themes.VS2010, Version=4.0.0.0, Culture=neutral, PublicKeyToken=3e4669d2f30244f4, processorArchitecture=MSIL">
+      <HintPath>..\packages\Extended.Wpf.Toolkit.4.0.2\lib\net40\Xceed.Wpf.AvalonDock.Themes.VS2010.dll</HintPath>
+    </Reference>
+    <Reference Include="Xceed.Wpf.Toolkit, Version=4.0.0.0, Culture=neutral, PublicKeyToken=3e4669d2f30244f4, processorArchitecture=MSIL">
+      <HintPath>..\packages\Extended.Wpf.Toolkit.4.0.2\lib\net40\Xceed.Wpf.Toolkit.dll</HintPath>
+    </Reference>
+    <Reference Include="ZstdSharp, Version=0.8.6.0, Culture=neutral, PublicKeyToken=8d151af33a4ad5cf, processorArchitecture=MSIL">
+      <HintPath>..\packages\ZstdSharp.Port.0.8.6\lib\net462\ZstdSharp.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <ApplicationDefinition Include="App.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </ApplicationDefinition>
+    <Compile Include="BasicPatternData\BorderItem.cs" />
+    <Compile Include="CombSClass\ColorProtectionInformation.cs" />
+    <Compile Include="CombSClass\CombLayerItem.cs" />
+    <Compile Include="CombSClass\CombLayerRenderVisual.cs" />
+    <Compile Include="CombSClass\CombPathItem.cs" />
+    <Compile Include="CombSClass\JacParameterModel.cs" />
+    <Compile Include="Components\PasswordBoxWithEye.xaml.cs">
+      <DependentUpon>PasswordBoxWithEye.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="ConfigData.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+      <DependentUpon>ConfigData.settings</DependentUpon>
+    </Compile>
+    <Compile Include="MainWindowModel.cs" />
+    <Compile Include="Model\Commons\Pagination.cs" />
+    <Compile Include="Model\Commons\ReturnData.cs" />
+    <Compile Include="Model\Commons\SendData.cs" />
+    <Compile Include="Model\gradient\GradientOptions.cs" />
+    <Compile Include="Model\gradient\InkjetGradientEngine.cs" />
+    <Compile Include="Model\Models\CoverTemplate.cs" />
+    <Compile Include="Model\Models\Gradient.cs" />
+    <Compile Include="Model\Models\GuideBarsInfo.cs" />
+    <Compile Include="Model\Models\JacBasicPatternData.cs" />
+    <Compile Include="Model\Models\JacBindingTemplate.cs" />
+    <Compile Include="Model\Models\JacSideTemplate.cs" />
+    <Compile Include="Model\Models\MachineData.cs" />
+    <Compile Include="Model\Models\MainCoverButton.cs" />
+    <Compile Include="Model\Models\PatternDataInfo.cs" />
+    <Compile Include="Model\Models\TransferStationItem.cs" />
+    <Compile Include="Model\Models\User.cs" />
+    <Compile Include="Model\Models\UserLoginLog.cs" />
+    <Compile Include="Model\Models\Warping.cs" />
+    <Compile Include="pages\AddOrSubWHPage.xaml.cs">
+      <DependentUpon>AddOrSubWHPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="pages\DrawingInPage.xaml.cs">
+      <DependentUpon>DrawingInPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="pages\MaterialPage.xaml.cs">
+      <DependentUpon>MaterialPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="pages\SwapTheJacPage.xaml.cs">
+      <DependentUpon>SwapTheJacPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="pages\VersionInfoWindow.xaml.cs">
+      <DependentUpon>VersionInfoWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="pages\WarpRunIn.xaml.cs">
+      <DependentUpon>WarpRunIn.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="ProcessData.cs" />
+    <Compile Include="ProgramInitHelper.cs" />
+    <Compile Include="Service\CloudService.cs" />
+    <Compile Include="Service\DeviceFingerprint.cs" />
+    <Compile Include="Service\TelemetryModels.cs" />
+    <Compile Include="Service\UpdateManager.cs" />
+    <Compile Include="Service\UserService.cs" />
+    <Compile Include="Utilities\CustomCommand.cs" />
+    <Compile Include="CustomConverter.cs" />
+    <Compile Include="FileRWProcess.cs" />
+    <Compile Include="IconHelper.cs" />
+    <Compile Include="JacTools\JacTool.cs" />
+    <Compile Include="JacTools\VampAreaSelect.cs" />
+    <Compile Include="NumericUpDown.cs" />
+    <Compile Include="pages\InsertRowColPage.xaml.cs">
+      <DependentUpon>InsertRowColPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="pages\BindingCombPage.xaml.cs">
+      <DependentUpon>BindingCombPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="pages\CombAddSubWHPage.xaml.cs">
+      <DependentUpon>CombAddSubWHPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="pages\PatternCoverPage.xaml.cs">
+      <DependentUpon>PatternCoverPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="pages\SelectCombPage.xaml.cs">
+      <DependentUpon>SelectCombPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="pages\SizeChangePage.xaml.cs">
+      <DependentUpon>SizeChangePage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="ResourceSchemeHandler.cs" />
+    <Compile Include="ResourceSchemeHandlerFactory.cs" />
+    <Compile Include="Simulation2D\ClsSimulation2D.cs" />
+    <Compile Include="Simulation2D\ClsSimulation2D.Tension.cs" />
+    <Compile Include="Simulation2D\StitchNetwork.cs" />
+    <Compile Include="Simulation2D\SimMeasurement.cs" />
+    <Compile Include="Simulation2D\SimSettings.cs" />
+    <Compile Include="Simulation2D\SimParameterPanel.xaml.cs">
+      <DependentUpon>SimParameterPanel.xaml</DependentUpon>
+    </Compile>
+    <Page Include="Simulation2D\SimParameterPanel.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Compile Include="Simulation2D\ClsSimulation2D.Float.cs" />
+    <Compile Include="Simulation2D\YarnSurface.cs" />
+    <Compile Include="Simulation2D\SkiaPreview.cs" />
+    <Reference Include="SkiaSharp">
+      <HintPath>..\packages\SkiaSharp.3.119.1\lib\net462\SkiaSharp.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Content Include="..\packages\SkiaSharp.NativeAssets.Win32.3.119.1\runtimes\win-x64\native\libSkiaSharp.dll">
+      <Link>libSkiaSharp.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Compile Include="Simulation2D\SimImageExport.cs" />
+    <Compile Include="Simulation3D\Simulate3D.cs" />
+    <Compile Include="Slm\LicenseChecker.cs" />
+    <Compile Include="Slm\SlmProcess.cs" />
+    <Compile Include="Slm\SlmRuntime.cs" />
+    <Compile Include="Slm\SSDefine.cs" />
+    <Compile Include="Slm\SSErrCode.cs" />
+    <Compile Include="Status\JacSelectStatus.cs" />
+    <Compile Include="TotalSetting.cs" />
+    <Compile Include="Util\ColorToBrushConverter.cs" />
+    <Compile Include="Util\Extention\Extention.bool.cs" />
+    <Compile Include="Util\Extention\Extention.Object.cs" />
+    <Compile Include="Util\Extention\Extention.String.cs" />
+    <Compile Include="Util\GlobalData.cs" />
+    <Compile Include="Util\Helper\ConfigHelper.cs" />
+    <Compile Include="Util\Helper\DbHelper.cs" />
+    <Compile Include="Util\HotkeyConfigManager.cs" />
+    <Compile Include="Util\CredentialStore.cs" />
+    <Compile Include="Util\ParameterSettingsStore.cs" />
+    <Compile Include="Util\UiPreferenceStore.cs" />
+    <Compile Include="Util\MachineOrderStore.cs" />
+    <Compile Include="Util\TransferStationStore.cs" />
+    <Compile Include="Util\ColorDatasCodec.cs" />
+    <Compile Include="Util\ColorDatasJsonConverter.cs" />
+    <Compile Include="Util\CoverConfigStore.cs" />
+    <Compile Include="Util\VampArrayParamStore.cs" />
+    <Compile Include="Editing\IStationEditor.cs" />
+    <Compile Include="Editing\RoadASandboxEditor.cs" />
+    <Compile Include="Editing\RoadBEditor.cs" />
+    <Compile Include="Editing\StationEditorFactory.cs" />
+    <Compile Include="windows\BasicPatternSignalWin.xaml.cs">
+      <DependentUpon>BasicPatternSignalWin.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\BasicPatternWinNew.xaml.cs">
+      <DependentUpon>BasicPatternWinNew.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\PatternColorStatWin.xaml.cs">
+      <DependentUpon>PatternColorStatWin.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\PatternEditPanel.xaml.cs">
+      <DependentUpon>PatternEditPanel.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\PatternMovePage.xaml.cs">
+      <DependentUpon>PatternMovePage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\TransferStationPanel.xaml.cs">
+      <DependentUpon>TransferStationPanel.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\ColoMarkingWindows.xaml.cs">
+      <DependentUpon>ColoMarkingWindows.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\ColorHiddenWindow.xaml.cs">
+      <DependentUpon>ColorHiddenWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\ColorProtectionWindow.xaml.cs">
+      <DependentUpon>ColorProtectionWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\CombParameter.xaml.cs">
+      <DependentUpon>CombParameter.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\CommandWindow.xaml.cs">
+      <DependentUpon>CommandWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\ConfigDataBaseWindow.xaml.cs">
+      <DependentUpon>ConfigDataBaseWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\InputMessage.xaml.cs">
+      <DependentUpon>InputMessage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\JacSideTempEdit.xaml.cs">
+      <DependentUpon>JacSideTempEdit.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\JacSimulationParameterSetting.xaml.cs">
+      <DependentUpon>JacSimulationParameterSetting.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\MachineParameterWindow.xaml.cs">
+      <DependentUpon>MachineParameterWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\NewCreateWindow.xaml.cs">
+      <DependentUpon>NewCreateWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\OpenFile.xaml.cs">
+      <DependentUpon>OpenFile.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\ParameterSettingsWindow.xaml.cs">
+      <DependentUpon>ParameterSettingsWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\StationBitmapEditorWindow.xaml.cs">
+      <DependentUpon>StationBitmapEditorWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\PreviewWindow.xaml.cs">
+      <DependentUpon>PreviewWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\ProcessDataWindow.xaml.cs">
+      <DependentUpon>ProcessDataWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\ProgressBarWin.xaml.cs">
+      <DependentUpon>ProgressBarWin.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\SignInWindow.xaml.cs">
+      <DependentUpon>SignInWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\3DEffectWindow.xaml.cs">
+      <DependentUpon>3DEffectWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\LappingDataWindow.xaml.cs">
+      <DependentUpon>LappingDataWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\PatternWindow.xaml.cs">
+      <DependentUpon>PatternWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="SavedTypeModel.cs" />
+    <Compile Include="windows\Simulation_2DWindow.xaml.cs">
+      <DependentUpon>Simulation_2DWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\SmallSettingWindow.xaml.cs">
+      <DependentUpon>SmallSettingWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\MessageDialog.xaml.cs">
+      <DependentUpon>MessageDialog.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="pages\VisualSetting.xaml.cs">
+      <DependentUpon>VisualSetting.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\UCChainLinkEditor.xaml.cs">
+      <DependentUpon>UCChainLinkEditor.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\UCJacSide.xaml.cs">
+      <DependentUpon>UCJacSide.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\UserCenterWindow.xaml.cs">
+      <DependentUpon>UserCenterWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\UserManagementWindow.xaml.cs">
+      <DependentUpon>UserManagementWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\VampAutoArrayWin.xaml.cs">
+      <DependentUpon>VampAutoArrayWin.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\WarpingWindow.xaml.cs">
+      <DependentUpon>WarpingWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="windows\WidthExtensionWindow.xaml.cs">
+      <DependentUpon>WidthExtensionWindow.xaml</DependentUpon>
+    </Compile>
+    <Page Include="Components\PasswordBoxWithEye.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Language\English.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Language\Chinese.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="pages\AddOrSubWHPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>XamlIntelliSenseFileGenerator</Generator>
+    </Page>
+    <Page Include="pages\InsertRowColPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="pages\DrawingInPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="pages\MaterialPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="pages\BindingCombPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="pages\CombAddSubWHPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <!-- PatternCoverPage(组织覆盖页)此前只把文件放回磁盘、没在工程里登记，老式非 SDK 工程不会自动 glob，
+         于是该类型根本不参与编译，MainWindow.xaml.cs 引用它的静态成员 totalColor 时报 CS0103。补双登记。 -->
+    <Page Include="pages\PatternCoverPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="pages\SelectCombPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="pages\SizeChangePage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="pages\SwapTheJacPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="pages\VersionInfoWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="pages\WarpRunIn.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Themes\generic.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="windows\BasicPatternSignalWin.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="windows\BasicPatternWinNew.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="windows\PatternColorStatWin.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\PatternEditPanel.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\PatternMovePage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>XamlIntelliSenseFileGenerator</Generator>
+    </Page>
+    <Page Include="windows\TransferStationPanel.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="windows\ColoMarkingWindows.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\ColorHiddenWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\ColorProtectionWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\CombParameter.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\CommandWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\ConfigDataBaseWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\InputMessage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="windows\JacSideTempEdit.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\JacSimulationParameterSetting.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\MachineParameterWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\NewCreateWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\OpenFile.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\ParameterSettingsWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\StationBitmapEditorWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\PreviewWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\ProcessDataWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\ProgressBarWin.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="windows\SignInWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Themes\AvalonDockDarkTheme.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Themes\AvalonDockLightTheme.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Themes\AvalonDockTheme.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Themes\LightTheme.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="windows\3DEffectWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="windows\LappingDataWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="windows\MainWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Compile Include="App.xaml.cs">
+      <DependentUpon>App.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="ImageProcessing.cs" />
+    <Compile Include="windows\MainWindow.xaml.cs">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Page Include="windows\PatternWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="windows\Simulation_2DWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\SmallSettingWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="windows\MessageDialog.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="pages\VisualSetting.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="windows\UCChainLinkEditor.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\UCJacSide.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\UserCenterWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\UserManagementWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\VampAutoArrayWin.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="windows\WarpingWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="windows\WidthExtensionWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Properties\AssemblyInfo.cs">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Properties\Resources.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+    <Compile Include="Properties\Settings.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+    </Compile>
+    <None Include="shortcuts.json" />
+    <None Include="ParameterSettingsWindow.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <Resource Include="Resources\fileIcons\bmp.png" />
+    <Resource Include="Resources\topToolBar\ic_qiehuanweitu.png" />
+    <Resource Include="Resources\JacToolBar\ic_xuanzhuan.png" />
+    <Resource Include="Resources\JacToolBar\ic_shezhibeijing.png" />
+    <Resource Include="Resources\JacToolBar\ic_tianchong.png" />
+    <Resource Include="Resources\JacToolBar\ic_colormarking.png" />
+    <Resource Include="Resources\JacToolBar\ic_colorprotection.png" />
+    <Resource Include="Resources\topToolBar\ic_rt.png" />
+    <Resource Include="Resources\JacToolBar\ic_yanseyincang.png" />
+    <Resource Include="Resources\topToolBar\ic_fangzhenshezhi.png" />
+    <Resource Include="Resources\topToolBar\ic_yonghuguanli.png" />
+    <Resource Include="Resources\UserManualIllustrations\dakaiwenjian.png" />
+    <Resource Include="Resources\UserManualIllustrations\dianshashuma.png" />
+    <Resource Include="Resources\UserManualIllustrations\gaibianchicun.png" />
+    <Resource Include="Resources\UserManualIllustrations\gerenzhongxin.png" />
+    <Resource Include="Resources\UserManualIllustrations\jiakabaobian.png" />
+    <Resource Include="Resources\UserManualIllustrations\jiakafangzhenshezhi.png" />
+    <Resource Include="Resources\UserManualIllustrations\jiakasheji.png" />
+    <Resource Include="Resources\UserManualIllustrations\jibenzuzhi.png" />
+    <Resource Include="Resources\UserManualIllustrations\penmojianbian.png" />
+    <Resource Include="Resources\UserManualIllustrations\pingmianfangzhen.png" />
+    <Resource Include="Resources\UserManualIllustrations\wenjianguanliqi.png" />
+    <Resource Include="Resources\UserManualIllustrations\xinjiangongyi.png" />
+    <Resource Include="Resources\UserManualIllustrations\yansebaohu.png" />
+    <Resource Include="Resources\UserManualIllustrations\yanseyincang.png" />
+    <Resource Include="Resources\UserManualIllustrations\yonghuzhongxin.png" />
+    <Resource Include="Resources\UserManualIllustrations\zengjianhenglie.png" />
+    <Resource Include="Resources\UserManualIllustrations\zhengtibuju.png" />
+    <Resource Include="Resources\UserManualIllustrations\zuzgifugai.png" />
+    <Resource Include="Resources\topToolBar\ic_threebeikuozhan_y.png" />
+    <Resource Include="Resources\topToolBar\ic_twobeikuozhan_y.png" />
+    <Resource Include="Resources\topToolBar\ic_fangzhen_B.png" />
+    <Resource Include="Resources\topToolBar\ic_fangzhen_F.png" />
+    <Resource Include="Resources\topToolBar\ic_fangzhen_FB.png" />
+    <Resource Include="Resources\Icon\ZKCAD-_Installer.ico" />
+    <Resource Include="Resources\topToolBar\ic_jianqie.png" />
+    <Content Include="Resources\UserManual.html" />
+    <Content Include="Resources\用户手册.html" />
+    <Content Include="Slm\x64\slm_runtime.dll" />
+    <Content Include="Slm\x64\slm_runtime_dev.dll" />
+    <Content Include="Slm\x86\slm_runtime.dll" />
+    <Content Include="Slm\x86\slm_runtime_dev.dll" />
+    <Resource Include="Resources\Selecting.cur" />
+    <Resource Include="Resources\topToolBar\reset.jpg" />
+    <Resource Include="Resources\topToolBar\ic_shuzhicanshu_y.png" />
+    <Resource Include="Resources\topToolBar\ic_jixingcanshu_y.png" />
+    <Resource Include="Resources\topToolBar\ic_xianshicanshu_y.png" />
+    <Resource Include="Resources\topToolBar\ic_auto.png" />
+    <Resource Include="Resources\topToolBar\ic_huaxingcanshu.png" />
+    <Resource Include="Resources\topToolBar\ic_dianshaxiaoying.png" />
+    <Resource Include="Resources\topToolBar\ic_kuozhanhuaxing_y.png" />
+    <Resource Include="Resources\topToolBar\ic_jiakasheji_y3.png" />
+    <Resource Include="Resources\topToolBar\ic_huashuchuanjing_y.png" />
+    <Resource Include="Resources\topToolBar\ic_dituxianshi_y3.png" />
+    <Resource Include="Resources\topToolBar\ic_dishuchuanjing_y.png" />
+    <Resource Include="Resources\topToolBar\ic_dianshasheji_y3.png" />
+    <Resource Include="Resources\topToolBar\ic_sanweifangzhen_y.png" />
+    <Resource Include="Resources\topToolBar\ic_xianshiquanbu_y.png" />
+    <Resource Include="Resources\topToolBar\ic_xinjian_l.png" />
+    <Resource Include="Resources\topToolBar\ic_yuyan_y.png" />
+    <Resource Include="Resources\topToolBar\ic_zhutihuaxing_y.png" />
+    <Resource Include="Resources\topToolBar\ic_baocun_l%401x.png" />
+    <Resource Include="Resources\topToolBar\ic_chexiao_l%401x.png" />
+    <Resource Include="Resources\JacToolBar\ic_juxing_y_shixin.png" />
+    <Resource Include="Resources\JacToolBar\ic_pengmojianbian_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_pingmianfangzhen_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_shuipingfanzhuan_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_tuoyuan_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_tuoyuan_y_shixin.png" />
+    <Resource Include="Resources\JacToolBar\ic_wenzishuru_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_zhixian_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_zuzhifugai_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_bikouxianquan_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_chengquanyasha_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_chenweihuashu_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_chongjingzuzhi_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_kaikouxianquan_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_quedianfusha_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_shuzhiduidiao_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_shuzhifuzhi_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_shuzhigaihao_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_shuzhishanchu_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_shuzhixuanqu_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_shuzhiyidong_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_shuzhizengjia_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_tianchongquyu_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_youtianquyu_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_zengjianhenglie_y.png" />
+    <Resource Include="Resources\CombToolBar\ic_zuotianquyu_y.png" />
+    <Resource Include="Resources\Icon\zkcad-logo-001.ico" />
+    <Resource Include="Resources\topToolBar\ic_bangzhu_y.png" />
+    <Resource Include="Resources\topToolBar\ic_buguizequyu_y.png" />
+    <Resource Include="Resources\topToolBar\ic_dakai_y%401x.png" />
+    <Resource Include="Resources\topToolBar\ic_daochu_y%401x.png" />
+    <Resource Include="Resources\topToolBar\ic_daoru_l%401x.png" />
+    <Resource Include="Resources\topToolBar\ic_fanhui_l%401x.png" />
+    <Resource Include="Resources\topToolBar\ic_juxingquyu_y%401x.png" />
+    <Resource Include="Resources\topToolBar\ic_lingcunwei_y%401x.png" />
+    <Resource Include="Resources\topToolBar\ic_pingmianfangzhen_y.png" />
+    <Resource Include="Resources\topToolBar\ic_yuanliao_y.png" />
+    <Resource Include="Resources\Getcolor.cur" />
+    <Resource Include="Resources\Painting.cur" />
+    <Resource Include="Resources\Drawing.cur" />
+    <Resource Include="Themes\AvalonImages\DockAnchorableBottom.png" />
+    <Resource Include="Themes\AvalonImages\DockAnchorableLeft.png" />
+    <Resource Include="Themes\AvalonImages\DockAnchorableRight.png" />
+    <Resource Include="Themes\AvalonImages\DockAnchorableTop.png" />
+    <Resource Include="Themes\AvalonImages\DockDocumentAsAnchorableBottom.png" />
+    <Resource Include="Themes\AvalonImages\DockDocumentAsAnchorableLeft.png" />
+    <Resource Include="Themes\AvalonImages\DockDocumentAsAnchorableRight.png" />
+    <Resource Include="Themes\AvalonImages\DockDocumentAsAnchorableTop.png" />
+    <Resource Include="Themes\AvalonImages\DockDocumentBottom.png" />
+    <Resource Include="Themes\AvalonImages\DockDocumentInside.png" />
+    <Resource Include="Themes\AvalonImages\DockDocumentLeft.png" />
+    <Resource Include="Themes\AvalonImages\DockDocumentRight.png" />
+    <Resource Include="Themes\AvalonImages\DockDocumentTop.png" />
+    <Resource Include="Themes\AvalonImages\DockPaneEmpty.png" />
+    <Resource Include="Themes\AvalonImages\DockPaneLargeEmpty.png" />
+    <Resource Include="Themes\AvalonImages\HTabGroup.png" />
+    <Resource Include="Themes\AvalonImages\Locked.png" />
+    <Resource Include="Themes\AvalonImages\PinAutoHide.png" />
+    <Resource Include="Themes\AvalonImages\PinAutoHide_Black.png" />
+    <Resource Include="Themes\AvalonImages\PinAutoHide_Dark.png" />
+    <Resource Include="Themes\AvalonImages\PinAutoHide_White.png" />
+    <Resource Include="Themes\AvalonImages\PinClose.png" />
+    <Resource Include="Themes\AvalonImages\PinClose_Black.png" />
+    <Resource Include="Themes\AvalonImages\PinClose_Dark.png" />
+    <Resource Include="Themes\AvalonImages\PinClose_White.png" />
+    <Resource Include="Themes\AvalonImages\PinDocMenu.png" />
+    <Resource Include="Themes\AvalonImages\PinDocMenu_Black.png" />
+    <Resource Include="Themes\AvalonImages\PinMaximize.png" />
+    <Resource Include="Themes\AvalonImages\PinMaximize_Black.png" />
+    <Resource Include="Themes\AvalonImages\PinMaximize_Dark.png" />
+    <Resource Include="Themes\AvalonImages\PinMenu.png" />
+    <Resource Include="Themes\AvalonImages\PinMenu_Black.png" />
+    <Resource Include="Themes\AvalonImages\PinMenu_Dark.png" />
+    <Resource Include="Themes\AvalonImages\PinMenu_White.png" />
+    <Resource Include="Themes\AvalonImages\PinRestore.png" />
+    <Resource Include="Themes\AvalonImages\PinRestore_Black.png" />
+    <Resource Include="Themes\AvalonImages\PinRestore_Dark.png" />
+    <Resource Include="Themes\AvalonImages\VTabGroup.png" />
+    <EmbeddedResource Include="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <None Include="config.data" />
+    <None Include="ConfigData.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>ConfigData.Designer.cs</LastGenOutput>
+    </None>
+    <None Include="KeyPair.snk" />
+    <None Include="packages.config" />
+    <None Include="Properties\app.manifest" />
+    <None Include="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+    <EmbeddedResource Include="embedded\combsimulation.html" />
+    <EmbeddedResource Include="embedded\js\Comb.js" />
+    <EmbeddedResource Include="embedded\js\OrbitControls.js" />
+    <EmbeddedResource Include="embedded\js\three.js" />
+    <Resource Include="Resources\Icon\zkcad_logo.png" />
+    <Resource Include="Resources\JacToolBar\ic_xiemianxuanqu_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_bianjietianchong_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_chuizhifanzhuan_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_danbianse_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_dianhui_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_gaibianchicun_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_jiakahuanse_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_jiakaquse_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_jiakayidong_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_juxing_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_zengjianhenglie_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_jiakabaobian_y.png" />
+    <Resource Include="Resources\JacToolBar\ic_jibenzuzhi_y.png" />
+    <Resource Include="logo.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="App.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <BootstrapperPackage Include=".NETFramework,Version=v4.7.2">
+      <Visible>False</Visible>
+      <ProductName>Microsoft .NET Framework 4.7.2 %28x86 和 x64%29</ProductName>
+      <Install>true</Install>
+    </BootstrapperPackage>
+    <BootstrapperPackage Include="Microsoft.Net.Framework.3.5.SP1">
+      <Visible>False</Visible>
+      <ProductName>.NET Framework 3.5 SP1</ProductName>
+      <Install>false</Install>
+    </BootstrapperPackage>
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Model\Models\BaseModel\" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ErrorText>这台计算机上缺少此项目引用的 NuGet 程序包。使用“NuGet 程序包还原”可下载这些程序包。有关更多信息，请参见 http://go.microsoft.com/fwlink/?LinkID=322105。缺少的文件是 {0}。</ErrorText>
+    </PropertyGroup>
+    <Error Condition="!Exists('..\packages\Microsoft.ML.CpuMath.3.0.1\build\netstandard2.0\Microsoft.ML.CpuMath.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.ML.CpuMath.3.0.1\build\netstandard2.0\Microsoft.ML.CpuMath.props'))" />
+    <Error Condition="!Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.5.1\build\EntityFramework.props'))" />
+    <Error Condition="!Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.5.1\build\EntityFramework.targets'))" />
+    <Error Condition="!Exists('..\packages\Accord.3.8.0\build\Accord.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Accord.3.8.0\build\Accord.targets'))" />
+    <Error Condition="!Exists('..\packages\Serilog.4.3.1\build\Serilog.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Serilog.4.3.1\build\Serilog.targets'))" />
+    <Error Condition="!Exists('..\packages\System.ValueTuple.4.6.2\build\net471\System.ValueTuple.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\System.ValueTuple.4.6.2\build\net471\System.ValueTuple.targets'))" />
+    <Error Condition="!Exists('..\packages\chromiumembeddedframework.runtime.win-arm64.158.0.7\build\chromiumembeddedframework.runtime.win-arm64.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\chromiumembeddedframework.runtime.win-arm64.158.0.7\build\chromiumembeddedframework.runtime.win-arm64.props'))" />
+    <Error Condition="!Exists('..\packages\chromiumembeddedframework.runtime.win-x64.158.0.7\build\chromiumembeddedframework.runtime.win-x64.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\chromiumembeddedframework.runtime.win-x64.158.0.7\build\chromiumembeddedframework.runtime.win-x64.props'))" />
+    <Error Condition="!Exists('..\packages\chromiumembeddedframework.runtime.win-x86.158.0.7\build\chromiumembeddedframework.runtime.win-x86.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\chromiumembeddedframework.runtime.win-x86.158.0.7\build\chromiumembeddedframework.runtime.win-x86.props'))" />
+    <Error Condition="!Exists('..\packages\CefSharp.Common.158.0.70\build\CefSharp.Common.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\CefSharp.Common.158.0.70\build\CefSharp.Common.props'))" />
+    <Error Condition="!Exists('..\packages\CefSharp.Common.158.0.70\build\CefSharp.Common.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\CefSharp.Common.158.0.70\build\CefSharp.Common.targets'))" />
+  </Target>
+  <Import Project="..\packages\EntityFramework.6.5.1\build\EntityFramework.targets" Condition="Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.targets')" />
+  <Import Project="..\packages\Accord.3.8.0\build\Accord.targets" Condition="Exists('..\packages\Accord.3.8.0\build\Accord.targets')" />
+  <Import Project="..\packages\Serilog.4.3.1\build\Serilog.targets" Condition="Exists('..\packages\Serilog.4.3.1\build\Serilog.targets')" />
+  <Import Project="..\packages\System.ValueTuple.4.6.2\build\net471\System.ValueTuple.targets" Condition="Exists('..\packages\System.ValueTuple.4.6.2\build\net471\System.ValueTuple.targets')" />
+  <!-- 自动更新分发：把 Updater.exe 拷进主程序输出目录。
+       Service\UpdateManager.cs 的 ApplyUpdate() 只认「与主程序同目录的 Updater.exe」
+       （AppDomain.CurrentDomain.BaseDirectory），缺失即弹「更新程序未找到」并中止更新。
+       Updater 工程只有 AnyCPU 的 Debug/Release 两份输出，故用 $(ConfigurationName) 对齐；
+       找不到时只报 Warning，不阻断主工程构建。 -->
+  <Target Name="CopyUpdaterToOutput" AfterTargets="Build">
+    <PropertyGroup>
+      <UpdaterOutputDir>$(MSBuildThisFileDirectory)..\Updater\bin\$(ConfigurationName)\</UpdaterOutputDir>
+    </PropertyGroup>
+    <Copy SourceFiles="$(UpdaterOutputDir)Updater.exe" DestinationFolder="$(OutDir)" SkipUnchangedFiles="false" Condition="Exists('$(UpdaterOutputDir)Updater.exe')" />
+    <Copy SourceFiles="$(UpdaterOutputDir)Updater.exe.config" DestinationFolder="$(OutDir)" SkipUnchangedFiles="false" Condition="Exists('$(UpdaterOutputDir)Updater.exe.config')" />
+    <Warning Condition="!Exists('$(UpdaterOutputDir)Updater.exe')" Text="未找到 Updater 输出 $(UpdaterOutputDir)Updater.exe，自动更新器未拷贝到输出目录；请先构建 Updater 工程（免下载自动更新将不可用）。" />
+  </Target>
+  <!-- Release 产物瘦身：清除第三方 pdb。
+       这些 pdb 不是本工程生成的，而是 CefSharp/Fluent/ControlzEx/Google.Protobuf/
+       SharpZipLib/Microsoft.Xaml.Behaviors 等 NuGet 引用随 CopyLocal 附带复制过来的（实测 11 个共 37.4 MB），
+       改 DebugType 对它们无效，只能在构建后清掉。
+       刻意保留 $(AssemblyName).pdb（即 ZKCAD.pdb）：crash_log.txt / Serilog 取异常堆栈行号依赖它，
+       连自己这份也不要的话，把上方 Release|x64 的 <DebugType>pdbonly</DebugType> 改为 none。
+       仅 Release 生效，Debug 下需要完整符号调试。 -->
+  <Target Name="StripThirdPartyPdbs" AfterTargets="Build">
+    <ItemGroup Condition="'$(ConfigurationName)'=='Release'">
+      <_PdbToStrip Include="$(OutDir)*.pdb" Exclude="$(OutDir)$(AssemblyName).pdb" />
+    </ItemGroup>
+    <Delete Files="@(_PdbToStrip)" Condition="'$(ConfigurationName)'=='Release'" />
+  </Target>
+  <!-- Debug 专用：把「可调试版」SLM 运行时补进输出目录的 x64\ / x86\ 子目录。
+       Slm\SlmRuntime.cs 的 PInvoke 目标名按宏切换：DEBUG 用 x64/slm_runtime_dev.dll，
+       Release 用 x64/slm_runtime.dll。而上方那 4 个 <Content Include="Slm\...\slm_runtime*.dll" />
+       既没有 CopyToOutputDirectory（默认 DoNotCopy），也没有 Link 元数据
+       （即便拷也只落到 $(OutDir)Slm\x64\ 而不是 $(OutDir)x64\），所以 _dev 从未进过输出目录。
+       实测后果（2026-12-09）：bin\x64\Debug\x64\ 只有 slm_runtime.dll，Debug 版在
+       ConfigHelper..cctor → SlmProcess.Get_developer_id → SlmRuntime.slm_get_developer_id
+       处直接 DllNotFoundException(0x8007007E)，TypeInitializationException 起不来。
+       只补 Debug，绝不进 Release —— _dev 允许调试，混进发版产物会削弱反调试。
+       缺源文件只报 Warning，不阻断构建。 -->
+  <Target Name="CopySlmDevRuntimeToOutput" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)Slm\x64\slm_runtime_dev.dll" DestinationFolder="$(OutDir)x64" SkipUnchangedFiles="true" Condition="'$(ConfigurationName)'=='Debug' and Exists('$(MSBuildThisFileDirectory)Slm\x64\slm_runtime_dev.dll')" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)Slm\x86\slm_runtime_dev.dll" DestinationFolder="$(OutDir)x86" SkipUnchangedFiles="true" Condition="'$(ConfigurationName)'=='Debug' and Exists('$(MSBuildThisFileDirectory)Slm\x86\slm_runtime_dev.dll')" />
+    <Warning Condition="'$(ConfigurationName)'=='Debug' and !Exists('$(MSBuildThisFileDirectory)Slm\x64\slm_runtime_dev.dll')" Text="未找到 Slm\x64\slm_runtime_dev.dll，Debug 输出目录将缺少可调试版 SLM 运行时，启动会在 ConfigHelper 静态构造处抛 DllNotFoundException。" />
+  </Target>
+  <!--
+    生成前结束仍在运行的 ZKCAD 实例（“懒人方案”，默认不生效）。
+    背景：bin\x64\Debug\ZKCAD.exe 被正在运行的进程锁住时，msbuild 复制会重试 10 次后报
+    CS/MSB3021“无法将 obj\...\ZKCAD.exe 复制到 bin\...\ZKCAD.exe”。
+    用法：msbuild ... /p:KillRunningApp=true   （或在 VS 里给该配置加同名属性）
+    注意：
+      1) 强杀会丢掉未保存的工程/仿真结果，所以只在显式带开关时执行；
+      2) 本应用清单是 requireAdministrator，若 VS/msbuild 不是管理员，taskkill 会“拒绝访问”，
+         此时仍会走原来的重试→失败，请以管理员身份启动 VS；
+      3) 只在 Debug 生效，Release 发布流程不受影响。
+  -->
+  <Target Name="KillRunningZkcad" BeforeTargets="Build" Condition="'$(Configuration)'=='Debug' and '$(KillRunningApp)'=='true'">
+    <Message Importance="high" Text="KillRunningApp=true：结束正在运行的 ZKCAD 实例（未保存内容会丢失）" />
+    <Exec Command="taskkill /f /im ZKCAD.exe /t &gt;nul 2&gt;nul &amp; exit /b 0" ContinueOnError="true" StandardOutputImportance="low" StandardErrorImportance="low" />
+  </Target>
+  <!-- 本机自测专用：每次生成后清掉输出目录所有文件的 Zone.Identifier（MOTW）。
+       SmartScreen 弹「Windows 已保护你的电脑」的真因是 exe 带了 MOTW 流（被标记为来自网络），
+       而非文件夹完整性——实测 Debug\ZKCAD.exe 同样未签名但无 MOTW 就能跑。MSBuild 产物本身不带 MOTW，
+       是后续经浏览器/邮件/网盘复制进来才染上的；此目标把输出目录整体 Unblock-File，让本机重编后不再被拦。
+       只删 NTFS 备用流、不改文件字节（哈希不变），不影响发版内容；失败只报 Warning，绝不阻断构建。 -->
+  <Target Name="UnblockBuildOutput" AfterTargets="Build">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;Get-ChildItem -LiteralPath '$(OutDir)' -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue&quot;" ContinueOnError="true" StandardOutputImportance="low" StandardErrorImportance="low" />
+  </Target>
+  <Import Project="..\packages\CefSharp.Common.158.0.70\build\CefSharp.Common.targets" Condition="Exists('..\packages\CefSharp.Common.158.0.70\build\CefSharp.Common.targets')" />
+</Project>

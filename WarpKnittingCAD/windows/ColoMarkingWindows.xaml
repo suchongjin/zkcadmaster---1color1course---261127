@@ -1,0 +1,79 @@
+﻿<Window x:Class="WarpKnittingCAD.windows.ColoMarkingWindows"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WarpKnittingCAD.windows"
+        mc:Ignorable="d"
+        Title="{StaticResource ResourceKey=ColorMarking}" Height="250" Width="420" WindowStartupLocation="CenterOwner" ResizeMode="NoResize" WindowStyle="SingleBorderWindow" ShowInTaskbar="False" >
+
+    <Window.Resources>
+        <Style x:Key="DotSelectionButtonStyle" TargetType="ToggleButton">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Grid>
+                            <Border x:Name="border" 
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                                <ContentPresenter HorizontalAlignment="Center" 
+                                              VerticalAlignment="Center"/>
+                            </Border>
+                            <!-- 选中状态的圆点标记 -->
+                            <Ellipse x:Name="selectionDot" Width="10" Height="10" Fill="Red" Stroke="White" StrokeThickness="2" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                      Margin="5,0,0,0" Visibility="Collapsed"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="selectionDot" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <!-- 鼠标悬停效果 -->
+                            <!--
+                         <Trigger Property="IsMouseOver" Value="True">
+                             <Setter TargetName="border" Property="Background" Value="#FFE5E5E5"/>
+                         </Trigger>-->
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#FFCCCCCC"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid Background="WhiteSmoke">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="50"/>
+            </Grid.RowDefinitions>
+            <Grid>
+                <GroupBox Margin="10 0">
+                    <ScrollViewer  VerticalScrollBarVisibility="Auto" Height="200">
+                        <ItemsControl x:Name="ColorMarkingDic" ItemsSource="{Binding}" >
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid x:Name="ColorMarkingDicGrid" Columns="8" VerticalAlignment="Top" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <ToggleButton Content="{Binding Path=Key}" Background="{Binding Path=Value}" Style="{StaticResource DotSelectionButtonStyle}" 
+                                                  Margin="1 3" Height="40" Width="40" Click="CheckBox_Checked" Unchecked="CheckBox_UnChecked"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </GroupBox>
+            </Grid>
+            <Grid Grid.Row="1">
+                <StackPanel Margin="10 0" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button  x:Name="OKButton" Width="80" Height="25" FontSize="12" Margin="5 0" Content="{DynamicResource ResourceKey=OkButton}" Click="OKButton_Click"/>
+                    <Button  x:Name="CancelButton" Width="80" Height="25" FontSize="12" Margin="5 0" Content="{DynamicResource ResourceKey=CancelButton}" Click="CancelButton_Click" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

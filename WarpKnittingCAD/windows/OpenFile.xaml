@@ -1,0 +1,178 @@
+﻿<Window x:Class="WarpKnittingCAD.windows.OpenFile"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WarpKnittingCAD.windows"
+        mc:Ignorable="d"
+        Title="{DynamicResource ResourceKey=OpenFile}" Height="330" Width="400" SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="NoResize" WindowStyle="SingleBorderWindow" ShowInTaskbar="False" >
+    <!-- SizeToContent=Height：窗高由内容决定，不再靠手工写死的行高去凑（原来非 KMO 收起建机型行后，
+         固定行高比内容高出约 27 DIP，全成了卡片底部的死白）。Height 只留作设计器参考值，运行时被内容尺寸覆盖。 -->
+    <Grid x:Name="rootGrid">
+        <Grid.Resources>
+            <Style TargetType="Control">
+                <Setter Property="FontSize" Value="14"/>
+            </Style>
+            <Style TargetType="TextBlock">
+                <Setter Property="FontSize" Value="14"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+            </Style>
+
+            <Style TargetType="Label">
+                <Setter Property="FontSize" Value="14"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                <Setter Property="Padding" Value="5"/>
+            </Style>
+            <Style TargetType="ComboBox">
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="MinWidth" Value="120"/>
+                <Setter Property="Height" Value="28"/>
+            </Style>
+
+            <Style TargetType="TextBox">
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="MinWidth" Value="120"/>
+                <Setter Property="Height" Value="28"/>
+            </Style>
+            <Style TargetType="Button">
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Height" Value="28"/>
+                <Setter Property="Width" Value="80"/>
+                <Setter Property="Background" Value="#FFF7F7F7"/>
+            </Style>
+        </Grid.Resources>
+        <Grid.RowDefinitions>
+            <!-- 卡片所在行由 240 固定高改为 Auto：固定高是为「声明式建机型行」手工预留的余量，
+                 该行收起时余量就变成红框里的死白；改 Auto 后卡片始终贴合内容。 -->
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border BorderBrush="LightGray" BorderThickness="1" CornerRadius="4" Margin="15 15 15 0" Padding="15">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <!-- 原本这里有第 4 行放「声明式建机型」，现挪进下面那套两列栅格里，
+                         好让机型名输入框与上方「意匠信息」下拉共用同一列、左边缘严格对齐。 -->
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="10"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="Labels"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0" Text="{DynamicResource ResourceKey=CurrentMachine}" VerticalAlignment="Center" Margin="0 5 15 5"/>
+                    <TextBox x:Name="machineNametb" Grid.Column="1" HorizontalAlignment="Left" IsEnabled="False" MinWidth="120"/>
+                </Grid>
+
+                <!-- 贾卡选择/意匠信息 与 三工位/还原SZC 共用同一套两列栅格：
+                     左列放「贾卡选择 + 三工位」，右列放「意匠信息 + 还原SZC」，从而三工位对齐贾卡选择、还原SZC对齐意匠信息。
+                     这两个复选框仅当打开文件为 .szc 时可见（代码里控制 Visibility，其它格式整框收起）；
+                     三工位还额外受 #if ENABLE_SGW 约束（该宏未定义时即使可见也禁用）。文案用资源键。 -->
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <!-- 左列由 Auto 改为固定 120（= ComboBox 样式的 MinWidth，本列最宽的就是那两个下拉）：
+                             「按此文件新建机型」的复选框文字比下拉宽，留在 Auto 列里会把整列撑开，
+                             上面两行的下拉跟着被拉伸、右列被顶出窗外（用户 2026-11-26 实测截图）。
+                             固定后左列宽不受任何子元素影响，右列起点恒为 120，各行左边缘对齐关系与改前逐位一致。
+                             中英两语的左列文案（Jac Select: / Row Courses / 三工位）都短于 120，不会截字。 -->
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <!-- 第 4 行：声明式建机型（原来独占外层一行、输入框靠右，与上方不对齐） -->
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Grid.Column="0">
+                        <Label Content="{DynamicResource ResourceKey=JacquardSelection}"/>
+                        <ComboBox x:Name="comboJacSelect" SelectedIndex="0">
+                            <ComboBoxItem Content="{DynamicResource ResourceKey=SingleJac}"/>
+                            <ComboBoxItem Content="{DynamicResource ResourceKey=DoubleJac}"/>
+                            <ComboBoxItem Content="{DynamicResource ResourceKey=ThreeJac}"/>
+                            <!--<ComboBoxItem Content="无贾卡"/>-->
+                        </ComboBox>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="0" Grid.Column="1" Margin="50 0 0 0">
+                        <Label Content="{DynamicResource ResourceKey=JacFabricInfo}"/>
+                        <ComboBox x:Name="comboPatternInfo" SelectedIndex="0">
+                            <ComboBoxItem Content="1*2"/>
+                            <ComboBoxItem Content="1*4"/>
+                            <ComboBoxItem Content="2*2"/>
+                            <ComboBoxItem Content="2*4"/>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <!-- 意匠横列数（designRowCourse）：与新建工艺页 NewCreateWindow 的 comboDesignRowCourse 同款（两项 1/2），
+                         资源键 DesignRowCourse 复用。右列原先那条「一格一横列/一格二横列」换算提示已按要求删除
+                         （RowCourseHintOne/Two 两个资源键仍留给 NewCreateWindow 用）。
+                         单独一个下拉，不并入上方「意匠信息」：理由同 NewCreateWindow.xaml L107 的注释，jacFabricInfo 在全仓
+                         到处被 switch/Contains 解析，混进横列数会引发大面积解析扩散。
+                         整行只对 .zkp 收起（判据见构造里的 showRowCourse）：.zkp 的 F 从文件自带（MainWindow L12476），
+                         改了会把文件值盖掉。其余工艺文件（含平铺那族 .bin/.dzc/.szc/.sjk/.sc3/.pj3）选中即生效：
+                         平铺那路的高度换算已改为与导出侧同用 jacSignalRow（F=2 时逐位不变）。 -->
+                    <!-- 意匠横列数整块改成 2 行 × 2 列子栅格（跨外栅格两列），实现逐行对齐：
+                         第 0 行 = 「意匠横列数」标签 | 三工位；第 1 行 = 下拉 | 还原szc数据。
+                         右列复选框与左列标签/下拉同处一行、VerticalAlignment=Center ⇒ 对齐由栅格行保证，不再靠猜 margin
+                         （此前独立 StackPanel 两轮都没对齐）。子栅格左列固定 120：下拉与上方「意匠信息」同一起点；
+                         右列复选框留 50 左边距（与意匠信息下拉、机型名框同列）。
+                         x:Name 仍是 designRowCoursePanel，构造里对 .zkp 整块 Collapsed；三工位/还原szc 各自按 szcOnlyVisibility 收起。 -->
+                    <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" x:Name="designRowCoursePanel" Margin="0 16 0 0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Label Grid.Row="0" Grid.Column="0" Content="{DynamicResource ResourceKey=DesignRowCourse}"/>
+                        <ComboBox Grid.Row="1" Grid.Column="0" x:Name="comboDesignRowCourse" SelectedIndex="1">
+                            <ComboBoxItem>1</ComboBoxItem>
+                            <ComboBoxItem>2</ComboBoxItem>
+                        </ComboBox>
+                        <CheckBox Grid.Row="0" Grid.Column="1" x:Name="chkStationTriple"
+                                  Content="{DynamicResource ResourceKey=StationTriple}" Margin="50 0 0 0" VerticalAlignment="Center"/>
+                        <CheckBox Grid.Row="1" Grid.Column="1" x:Name="chkRestoreSzc"
+                                  Content="{DynamicResource ResourceKey=RestoreSzc}" Margin="50 0 0 0" VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <!-- 声明式建机型：仅 .kmo 查无此机时勾选，加载完成后按文件梳栉结构自动建机型；名字撞库仅提示不拦截。
+                         （可建的范围只由扩展名定，判据见构造里那处 if：.kmo 带 CombSet.combType；.zkp 虽带 CombInfo.CombNames
+                         建得出梳栉结构，却带不出「机号」CombGauge（机型库专属列，不随工程文件读写），新建机型恒满机号
+                         会把半机号工程静默画成满机号，故 2026-12-08 起不再放开。）
+                         原先它独占外层一行、机型名输入框靠右对齐，与上方「意匠信息」下拉不对齐。现直接作本栅格第 4 行的
+                         两个子元素（不再套一层子栅格，免得再抄一份列宽）：复选框跨两列靠左，文字再长也撑不动固定的左列；
+                         机型名输入框落右列并同样留 50 左边距（与意匠信息、还原SZC、档位提示同列），左边缘严格对齐。
+                         收起这一行的代码在构造里同时置这两个元素 Collapsed。 -->
+                    <CheckBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" x:Name="chkCreateMachine"
+                              Content="{DynamicResource ResourceKey=CreateMachineFromKmo}" HorizontalAlignment="Left"
+                              Margin="0 16 0 0" VerticalAlignment="Center"
+                              Checked="chkCreateMachine_Changed" Unchecked="chkCreateMachine_Changed"/>
+                    <StackPanel Grid.Row="3" Grid.Column="1" x:Name="declareMachineNameBox" Orientation="Horizontal"
+                                VerticalAlignment="Center" Margin="50 16 0 0">
+                        <TextBox x:Name="newMachineNameTb" MinWidth="100" MaxWidth="140" Height="24" IsEnabled="False" TextChanged="newMachineNameTb_TextChanged"/>
+                        <TextBlock x:Name="dupNameWarn" Text="{DynamicResource ResourceKey=MachineNameExistsWarn}" Foreground="#B8860B"
+                                   VerticalAlignment="Center" Margin="8 0 0 0" Visibility="Collapsed"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+        <!-- 底部留 15 与顶部对称：SizeToContent=Height 把窗高定成"正好等于内容高"，原先这里 bottom=0，
+             按钮下沿直接顶在客户区底边上，标题栏/底边框换算差几个像素就被切掉半个按钮。留出的这 15 既是正常留白，也是容差。 -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,15,15,15">
+            <Button x:Name="btnOK" Content="{DynamicResource ResourceKey=OkButton}" Click="btnOK_Click" IsDefault="True" Width="80" Height="25" Margin="0,0,10,0"/>
+            <Button x:Name="btnCancel" Content="{DynamicResource ResourceKey=CancelButton}" Click="btnCancel_Click" IsCancel="True" Width="80" Height="25"/>
+        </StackPanel>
+    </Grid>
+</Window>

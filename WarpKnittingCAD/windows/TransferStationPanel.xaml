@@ -1,0 +1,135 @@
+<UserControl x:Class="WarpKnittingCAD.windows.TransferStationPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="40" d:DesignWidth="600">
+    <!--
+        中转站槽位条。v1 仅做静态缩略图展示；拖拽入站、右键编辑/复制/删除等交互在后续步骤接入。
+        数据源：TransferStationStore（%AppData% 旁路存储），面板在自身 Loaded 时主动拉取，不经 MainWindow 状态。
+        外层 Border 提供可见条带（含空态），使槽位为空时也能看到"中转站"横条。
+        横条上不再显示"中转站"文字标签（用户要求去掉），故第 0 列现在是空的可占位（Width=Auto 自然收缩为 0，不改动后面元素的列号）。
+        滚轮在槽位区上滚动 = 横向浏览（不出现滚动条，见上方 Hidden 说明）。
+    -->
+    <UserControl.Resources>
+        <Style x:Key="SlotBorderStyle" TargetType="Border">
+            <Setter Property="Width" Value="48"/>
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="Background" Value="#F5F5F5"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+        </Style>
+    </UserControl.Resources>
+    <Border Height="60" Background="#FAFAFA" BorderBrush="#CCCCCC" BorderThickness="0,1,0,1"
+            Padding="6,2" SnapsToDevicePixels="True">
+        <Grid VerticalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <!-- “中转站”文字标签已按用户要求删除；槽位区直接从左边距起排 -->
+            <!-- 溢出策略：Hidden = “可横滚但不画滚动条”。历史上这里是 Auto、后被用户以“滚动条不好看”裁成 Disabled（代价是溢出部分看不到也滚不到）；
+                 现在改为 Hidden + 滚轮横滚（SlotItems_PreviewMouseWheel）：既不占任何竖向空间（本横条竖向只剩约 5px 余量，标准滚动条要约 17px），
+                 又把最右侧够不着的槽位救回来。绝不要回到 Disabled（那会直接禁用水平滚动能力）。 -->
+            <ListBox Grid.Column="1" x:Name="SlotItems" VerticalAlignment="Center"
+                     Background="Transparent" BorderThickness="0" Padding="0,0,0,1"
+                     ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                     PreviewKeyDown="SlotItems_PreviewKeyDown" PreviewMouseWheel="SlotItems_PreviewMouseWheel">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="OuterBd" BorderThickness="1" BorderBrush="Transparent"
+                                            Background="Transparent" SnapsToDevicePixels="True">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="OuterBd" Property="BorderBrush" Value="#FF6A00"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border x:Name="SlotBd" Style="{StaticResource SlotBorderStyle}">
+                            <Border.ToolTip>
+                                <ToolTip Opened="SlotThumb_Tip_Opened">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding DisplayName}" Margin="0,0,0,4"/>
+                                        <Image MaxWidth="300" MaxHeight="300" Stretch="Uniform"
+                                               RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                    </StackPanel>
+                                </ToolTip>
+                            </Border.ToolTip>
+                            <Grid>
+                                <Image x:Name="ThumbImg" Source="{Binding Thumb}" Stretch="Uniform" Margin="1"
+                                       RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                <!-- 虚线框始终可见，作为槽位内容区边界（覆盖在图片之上） -->
+                                <Rectangle x:Name="EmptyHint" Margin="1,1,1,2"
+                                           Stroke="#C8C8C8" StrokeThickness="1" StrokeDashArray="3 2"
+                                           RadiusX="2" RadiusY="2"
+                                           IsHitTestVisible="False"/>
+                                <Button x:Name="DelBtn" Content="✕" Width="16" Height="16" Padding="0"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0"
+                                        Panel.ZIndex="1" FontSize="10"
+                                        Background="#E53935" Foreground="White" BorderThickness="0"
+                                        Visibility="Collapsed" ToolTip="删除该条目" Click="DeleteSlotButton_Click"/>
+                            </Grid>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <!-- 悬停该格→浮出×（放在 IsEmpty 前，使空槽即使悬停也不显×） -->
+                            <Trigger SourceName="SlotBd" Property="IsMouseOver" Value="True">
+                                <Setter TargetName="DelBtn" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                <Setter TargetName="ThumbImg" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="SlotBd" Property="ToolTip" Value="{x:Null}"/>
+                                <Setter TargetName="SlotBd" Property="Background" Value="Transparent"/>
+                                <Setter TargetName="DelBtn" Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <!-- 入站拖拽的落点高亮环：与 ListBox 同格（Grid.Column=1）的纯覆盖层。
+                 刻意不去改 ItemContainer 模板的 OuterBd.BorderBrush：那个橙色框是 IsSelected 模板触发器在管，
+                 而代码写上去的本地值优先级高于模板触发器，一旦写就再也还原不回选中框了（只能永久坏掉）。
+                 Canvas 不跟随子元素尺寸、也不影响本格星形列布局；IsHitTestVisible=False 保证不抢悬停/拖放/Tooltip。 -->
+            <Canvas Grid.Column="1" x:Name="DropHintHost" IsHitTestVisible="False">
+                <Rectangle x:Name="DropHintRect" Stroke="#FF6A00" StrokeThickness="2" RadiusX="2" RadiusY="2"
+                           Fill="#11FF6A00" Visibility="Collapsed" SnapsToDevicePixels="True"/>
+            </Canvas>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="AddSlotButton" Content="+" Width="40" Height="44" Margin="6,0,0,0"
+                        FontSize="22" Foreground="#666666"
+                        Background="Transparent" BorderBrush="#C8C8C8" BorderThickness="1"
+                        ToolTip="增加一个槽位" Click="AddSlotButton_Click"/>
+                <!--⟳ 手动刷新：多开 ZKCAD 时用于在不关本进程的前提下拉入其它实例刚写入的条目/替换的图。
+                     点击只做“读盘+重解码”（ReloadFromDisk → 逐张 LoadThumb，IgnoreImageCache 已在 LoadThumbById 里设好），
+                     绝不写盘、不改数据；因此永远可点，不需要 IsEnabled 判据。定时轮询被明确排除——按用户要求只留手动入口。-->
+                <Button x:Name="RefreshButton" Content="⟳" Width="40" Height="44" Margin="6,0,0,0"
+                        FontSize="16" Foreground="#666666"
+                        Background="Transparent" BorderBrush="#C8C8C8" BorderThickness="1"
+                        ToolTip="刷新中转站（从磁盘重载，同步其它实例的改动）" Click="RefreshButton_Click"/>
+                <!--末尾垃圾桶：等价右键菜单“清空中转站”，仅外抛 ClearAllRequested；无真实条目时由 Refresh() 置灰-->
+                <Button x:Name="ClearAllButton" Content="🗑" Width="40" Height="44" Margin="6,0,0,0"
+                        FontSize="16" Foreground="#666666"
+                        Background="Transparent" BorderBrush="#C8C8C8" BorderThickness="1"
+                        ToolTip="清空中转站" Click="ClearAllButton_Click"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

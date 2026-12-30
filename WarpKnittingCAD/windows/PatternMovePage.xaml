@@ -1,0 +1,96 @@
+﻿<Window x:Class="WarpKnittingCAD.windows.PatternMovePage"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+            xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+            xmlns:local="clr-namespace:WarpKnittingCAD"        
+            xmlns:xc="http://schemas.xceed.com/wpf/xaml/toolkit"
+            mc:Ignorable="d"
+        Title="{DynamicResource ResourceKey=MovePattern}" Height="240" Width="320" Closing="Window_Closing" ResizeMode="NoResize" WindowStyle="SingleBorderWindow" WindowStartupLocation="CenterOwner" Left="100" Top="100"  ShowInTaskbar="False" >
+    <Window.Resources>
+        <RoutedUICommand x:Key="Ok_Button"/>
+        <RoutedUICommand x:Key="Cancel_Button"/>
+        <local:ColorToBrushConverter x:Key="ColorToBrushConverter"/>
+        <DrawingBrush x:Key="TransBrush"  TileMode="Tile" Stretch="Uniform" ViewportUnits="Absolute" Viewport="0,0,20,20">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <DrawingGroup.Children>
+                        <GeometryDrawing Brush="{DynamicResource {x:Static SystemColors.WindowBrushKey}}">
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="0,0,2,2"/>
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                        <GeometryDrawing Brush="{DynamicResource ResourceKey=transGray}">
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="0,0,1,1"/>
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                        <GeometryDrawing Brush="{DynamicResource ResourceKey=transGray}">
+                            <!--FFBFBFBF-->
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="1,1,1,1"/>
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                    </DrawingGroup.Children>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+    </Window.Resources>
+    
+    <Window.InputBindings>
+        <KeyBinding Gesture="Enter" Command="{StaticResource Ok_Button}"/>
+        <KeyBinding Gesture="Esc" Command="{StaticResource Cancel_Button}"/>
+    </Window.InputBindings>
+    <Grid x:Name="MoveGrid" Background="WhiteSmoke" Margin="14">
+        <Grid.CommandBindings>
+            <CommandBinding Command="ComponentCommands.MoveRight" Executed="RightMoveButton_Click"/>
+            <CommandBinding Command="ComponentCommands.MoveLeft" Executed="LeftMoveButton_Click"/>
+            <CommandBinding Command="ComponentCommands.MoveUp" Executed="UpMoveButton_Click"/>
+            <CommandBinding Command="ComponentCommands.MoveDown" Executed="DownMoveButton_Click"/>
+        </Grid.CommandBindings>
+        <!-- 方向键→ComponentCommands 的键手势绑定：上方只有 CommandBinding(命令处理器)，缺 InputBinding 时物理方向键不会产生命令执行请求，
+             故页面内方向键无效；补齐 Up/Down/Left/Right 四个 KeyBinding 后，方向键即触发对应移动并被命令消费（不再移动焦点）。 -->
+        <Grid.InputBindings>
+            <KeyBinding Key="Up" Command="ComponentCommands.MoveUp"/>
+            <KeyBinding Key="Down" Command="ComponentCommands.MoveDown"/>
+            <KeyBinding Key="Left" Command="ComponentCommands.MoveLeft"/>
+            <KeyBinding Key="Right" Command="ComponentCommands.MoveRight"/>
+        </Grid.InputBindings>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 上：方向键（左）+ 翻转（右） -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0" Width="132" Height="132" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/><RowDefinition Height="*"/><RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Button x:Name="UpMoveButton" Content="↑" Grid.Row="0" Grid.Column="1" Margin="3" Click="UpMoveButton_Click"/>
+                <Button x:Name="LeftMoveButton" Content="←" Grid.Row="1" Grid.Column="0" Margin="3" Click="LeftMoveButton_Click"/>
+                <Button x:Name="RightMoveButton" Content="→" Grid.Row="1" Grid.Column="2" Margin="3" Click="RightMoveButton_Click"/>
+                <Button x:Name="DownMoveButton" Content="↓" Grid.Row="2" Grid.Column="1" Margin="3" Click="DownMoveButton_Click"/>
+            </Grid>
+
+            <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Button x:Name="HorizontalFlip" Content="{DynamicResource ResourceKey=FlipHorizontalButton}" Width="96" Height="28" Margin="0,0,0,12" Click="HorizontalFlip_Click"/>
+                <Button x:Name="VerticalFlip" Content="{DynamicResource ResourceKey=FlipVerticalButton}" Width="96" Height="28" Click="VerticalFlip_Click"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- 下：应用 / 取消 -->
+        <UniformGrid Grid.Row="1" Rows="1" Columns="2" Margin="0,14,0,0">
+            <Button x:Name="ApplyButton" Content="{DynamicResource ResourceKey=ApplyButton}" Width="88" Height="28" Margin="0,0,6,0" HorizontalAlignment="Right" IsDefault="True" Click="ApplyButton_Click"/>
+            <Button x:Name="CancelButton2" Content="{DynamicResource ResourceKey=CancelButton}" Width="88" Height="28" Margin="6,0,0,0" HorizontalAlignment="Left" IsCancel="True" Click="CancelButton2_Click"/>
+        </UniformGrid>
+    </Grid>
+</Window>

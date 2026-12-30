@@ -1,0 +1,128 @@
+[
+  {
+    "CommandName": "UndoCommand",
+    "DisplayName": "\u64A4\u9500",
+    "Key": "Z",
+    "Modifiers": "Control"
+  },
+  {
+    "CommandName": "RedoCommand",
+    "DisplayName": "\u91CD\u505A",
+    "Key": "Y",
+    "Modifiers": "Control"
+  },
+  {
+    "CommandName": "SaveCommand",
+    "DisplayName": "\u4FDD\u5B58",
+    "Key": "S",
+    "Modifiers": "Control"
+  },
+  {
+    "CommandName": "SelectAll",
+    "DisplayName": "\u5168\u9009",
+    "Key": "A",
+    "Modifiers": "Control"
+  },
+  {
+    "CommandName": "CopyToClip",
+    "DisplayName": "\u590D\u5236",
+    "Key": "C",
+    "Modifiers": "Control"
+  },
+  {
+    "CommandName": "PasteToCanvas",
+    "DisplayName": "\u7C98\u8D34",
+    "Key": "V",
+    "Modifiers": "Control"
+  },
+  {
+    "CommandName": "OptimalSizeCommand",
+    "DisplayName": "\u539F\u59CB\u6BD4\u4F8B",
+    "Key": "F1",
+    "Modifiers": "None"
+  },
+  {
+    "CommandName": "Shrink1XCommand",
+    "DisplayName": "\u7F29\u5C0F1\u500D",
+    "Key": "F2",
+    "Modifiers": "None"
+  },
+  {
+    "CommandName": "Enlarge1XCommand",
+    "DisplayName": "\u653E\u59271\u500D",
+    "Key": "F3",
+    "Modifiers": "None"
+  },
+  {
+    "CommandName": "Simulation2D",
+    "DisplayName": "\u4EFF\u771F",
+    "Key": "F4",
+    "Modifiers": "None"
+  },
+  {
+    "CommandName": "SwitchJacIndex",
+    "DisplayName": "\u5207\u63621/2\u8D3E\u5361",
+    "Key": "F5",
+    "Modifiers": "None"
+  },
+  {
+    "CommandName": "SwapTheJacCommand",
+    "DisplayName": "\u8D3E\u5361\u5BF9\u8C03",
+    "Key": "F6",
+    "Modifiers": "None"
+  },
+  {
+    "CommandName": "SwitchJacFrontRoBack",
+    "DisplayName": "\u5207\u6362\u524D\u540E\u9488\u5E8A",
+    "Key": "S",
+    "Modifiers": "Alt"
+  },
+  {
+    "CommandName": "FlipHorizontal",
+    "DisplayName": "\u6C34\u5E73\u7FFB\u8F6C",
+    "Key": "D1",
+    "Modifiers": "Control"
+  },
+  {
+    "CommandName": "FlipVertical",
+    "DisplayName": "\u5782\u76F4\u7FFB\u8F6C",
+    "Key": "D2",
+    "Modifiers": "Control"
+  },
+  {
+    "CommandName": "Rotate90",
+    "DisplayName": "\u65CB\u8F6C90\u5EA6",
+    "Key": "D3",
+    "Modifiers": "Control"
+  },
+  {
+    "CommandName": "Rotate180",
+    "DisplayName": "\u65CB\u8F6C180\u5EA6",
+    "Key": "D4",
+    "Modifiers": "Control"
+  },
+  {
+    "CommandName": "ClearSelect",
+    "DisplayName": "\u53D6\u6D88\u9009\u62E9",
+    "Key": "Escape",
+    "Modifiers": "None"
+  },
+  {
+    "CommandName": "FinishPaste",
+    "DisplayName": "\u5B8C\u6210\u7C98\u8D34",
+    "Key": "Return",
+    "Modifiers": "None"
+  },
+  {
+    "CommandName": "ColorPick",
+    "DisplayName": "\u53D6\u8272",
+    "Key": "Space",
+    "Modifiers": "None"
+  },
+  {
+    "CommandName": "Cut",
+    "DisplayName": "\u526A\u5207",
+    "Key": "X",
+    "Modifiers": "Control"
+  }
+]

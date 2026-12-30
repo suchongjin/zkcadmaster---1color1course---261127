@@ -1,0 +1,284 @@
+﻿<Window x:Class="WarpKnittingCAD.windows.JacSimulationParameterSetting"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WarpKnittingCAD.windows"
+        xmlns:conv="clr-namespace:WarpKnittingCAD"
+        mc:Ignorable="d"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Title="{StaticResource ResourceKey=JacSimulationParameterSetting}" SizeToContent="Height" Width="300" MinHeight="150" MinWidth="350">
+    <Window.Resources>
+        <conv:JacStationNameDisplayConverter x:Key="JacStationNameDisplayConverter"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <Thickness x:Key="OuterMargin">8</Thickness>
+        <Thickness x:Key="InnerSpacing">6</Thickness>
+        <Style x:Key="CardBorderStyle" TargetType="Border">
+            <Setter Property="BorderBrush" Value="#FFDDDDDD"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="10"/>
+            <Setter Property="Margin" Value="0 0 0 10"/>
+            <Setter Property="Background" Value="White"/>
+        </Style>
+
+        <Style x:Key="ActionButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="84"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="Background" Value="#FFF5F5F5"/>
+            <Setter Property="BorderBrush" Value="#FFBFBFBF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <Style TargetType="TextBlock" x:Key="CardTitle">
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="10 0 0 6"/>
+        </Style>
+
+        <Style TargetType="CheckBox">
+            <Setter Property="Margin" Value="0 4 0 4"/>
+        </Style>
+
+        <Style TargetType="RadioButton">
+            <Setter Property="Margin" Value="0 4 0 4"/>
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Width" Value="48"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="4 0 0 0"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="{StaticResource OuterMargin}" Background="#FFF7F7F7">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!--<RowDefinition/>-->
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 主体滚动区域，三张卡统一布局 -->
+        <StackPanel>
+            <Border Style="{StaticResource CardBorderStyle}" x:Name="Jac1" Visibility="Visible">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <UniformGrid Columns="1">
+                            <StackPanel Orientation="Horizontal" >
+                                <!-- 名称列与右侧线圈/V点整组垂直居中（原先 StackPanel 默认 Stretch、Label 贴顶，看着没对齐） -->
+                                <StackPanel Width="60" VerticalAlignment="Center">
+                                    <Label x:Name="lblJac1Name" Content="{Binding Jac1Name, Converter={StaticResource JacStationNameDisplayConverter}}"/>
+                                </StackPanel>
+                                <!-- 成圈/针点各占一行，每行前面各跟一组子贾卡工位勾选（X.1 X.2 X.3），后面各跟一组 R、B 复选框 -->
+                                <Grid VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <!-- 子贾卡工位表头：每个独立对应一列 CheckBox -->
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Jac11Header}" HorizontalAlignment="Center" Margin="0 0 4 2" FontSize="11"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Jac12Header}" HorizontalAlignment="Center" Margin="0 0 4 2" FontSize="11"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding Jac13Header}" HorizontalAlignment="Center" Margin="0 0 4 2" FontSize="11" Visibility="{Binding IsJac13Station, Converter={StaticResource BoolToVis}}"/>
+                                    <!-- 线圈行 -->
+                                    <CheckBox Grid.Row="1" Grid.Column="0" x:Name="CBoxJac11L" IsChecked="{Binding IsJac11LChecked}" Margin="0 4 4 4"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="1" x:Name="CBoxJac12L" IsChecked="{Binding IsJac12LChecked}" Margin="0 4 4 4"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="2" x:Name="CBoxJac13L" IsChecked="{Binding IsJac13LChecked}" Margin="0 4 4 4" Visibility="{Binding IsJac13Station, Converter={StaticResource BoolToVis}}"/>
+                                    <Label Grid.Row="1" Grid.Column="3" x:Name="lblJac1Loop" Content="{DynamicResource ResourceKey=Looping}" VerticalAlignment="Center" Padding="0" Margin="6 0 0 0"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="4" x:Name="CBoxJac1loopF" Margin="14 4 0 4" Content="F" IsChecked="{Binding IsJac1LoopFChecked}" IsEnabled="{Binding IsJac1LoopFEnabled}"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="5" x:Name="CBoxJac1loopB" Margin="14 4 0 4" Content="B" IsChecked="{Binding IsJac1LoopBChecked}" IsEnabled="{Binding IsJac1LoopBEnabled}"/>
+                                    <!-- V点行 -->
+                                    <CheckBox Grid.Row="2" Grid.Column="0" x:Name="CBoxJac11V" IsChecked="{Binding IsJac11VChecked}" Margin="0 4 4 4"/>
+                                    <CheckBox Grid.Row="2" Grid.Column="1" x:Name="CBoxJac12V" IsChecked="{Binding IsJac12VChecked}" Margin="0 4 4 4"/>
+                                    <CheckBox Grid.Row="2" Grid.Column="2" x:Name="CBoxJac13V" IsChecked="{Binding IsJac13VChecked}" Margin="0 4 4 4" Visibility="{Binding IsJac13Station, Converter={StaticResource BoolToVis}}"/>
+                                    <Label Grid.Row="2" Grid.Column="3" x:Name="lblJac1VPoint" Content="{DynamicResource ResourceKey=VPoint}" VerticalAlignment="Center" Padding="0" Margin="6 0 0 0"/>
+                                    <CheckBox Grid.Row="2" Grid.Column="4" x:Name="CBoxJac1VPF" Margin="14 4 0 4" Content="F" IsChecked="{Binding IsJac1VPointFChecked}" IsEnabled="{Binding IsJac1VPointEnabled}"/>
+                                    <CheckBox Grid.Row="2" Grid.Column="5" x:Name="CBoxJac1VPB" Margin="14 4 0 4" Content="B" IsChecked="{Binding IsJac1VPointBChecked}" IsEnabled="{Binding IsJac1VPointEnabled}"/>
+                                </Grid>
+                                <!-- RT 列垂直居中于本组行高（两行/三行机型都自适应）。
+                                     原先靠 Label/ComboBox 的 Margin="0 10 0 0" 手工下移来“假装对齐”，
+                                     三工位机型（JBn.1/.2/.3 三行）下该列仍贴在第一行，故改为结构性居中，删掉像素补偿。 -->
+                                <StackPanel Width="25" VerticalAlignment="Center" Margin="14 0 0 0">
+                                    <Label Content="RT"/>
+                                </StackPanel>
+                                <StackPanel Width="25" VerticalAlignment="Center">
+                                    <ComboBox x:Name="CBoxJac1RT" SelectedIndex="{Binding SelectedJac1RT}" IsEnabled="{Binding SelectedJac1RTEnabled}">
+                                        <!-- 默认选中 0 -->
+                                        <ComboBoxItem>-2</ComboBoxItem>
+                                        <ComboBoxItem>-1</ComboBoxItem>
+                                        <ComboBoxItem>0</ComboBoxItem>
+                                        <ComboBoxItem>1</ComboBoxItem>
+                                        <ComboBoxItem>2</ComboBoxItem>
+                                    </ComboBox>
+                                </StackPanel>
+                            </StackPanel>
+                        </UniformGrid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 卡片：第二票卡 -->
+            <Border Style="{StaticResource CardBorderStyle}" x:Name="Jac2" Visibility="Visible">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <UniformGrid Columns="1">
+                            <StackPanel Orientation="Horizontal" >
+                                <!-- 名称列与右侧线圈/V点整组垂直居中（原先 StackPanel 默认 Stretch、Label 贴顶，看着没对齐） -->
+                                <StackPanel Width="60" VerticalAlignment="Center">
+                                    <Label x:Name="lblJac2Name" Content="{Binding Jac2Name, Converter={StaticResource JacStationNameDisplayConverter}}"/>
+                                </StackPanel>
+                                <!-- 成圈/针点各占一行，每行前面各跟一组子贾卡工位勾选（X.1 X.2 X.3），后面各跟一组 R、B 复选框 -->
+                                <Grid VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <!-- 子贾卡工位表头 -->
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Jac21Header}" HorizontalAlignment="Center" Margin="0 0 4 2" FontSize="11"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Jac22Header}" HorizontalAlignment="Center" Margin="0 0 4 2" FontSize="11"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding Jac23Header}" HorizontalAlignment="Center" Margin="0 0 4 2" FontSize="11" Visibility="{Binding IsJac23Station, Converter={StaticResource BoolToVis}}"/>
+                                    <!-- 线圈行 -->
+                                    <CheckBox Grid.Row="1" Grid.Column="0" x:Name="CBoxJac21L" IsChecked="{Binding IsJac21LChecked}" Margin="0 4 4 4"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="1" x:Name="CBoxJac22L" IsChecked="{Binding IsJac22LChecked}" Margin="0 4 4 4"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="2" x:Name="CBoxJac23L" IsChecked="{Binding IsJac23LChecked}" Margin="0 4 4 4" Visibility="{Binding IsJac23Station, Converter={StaticResource BoolToVis}}"/>
+                                    <Label Grid.Row="1" Grid.Column="3" x:Name="lblJac2Loop" Content="{DynamicResource ResourceKey=Looping}" VerticalAlignment="Center" Padding="0" Margin="6 0 0 0"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="4" x:Name="CBoxJac2LoopF" Margin="14 4 0 4" Content="F" IsChecked="{Binding IsJac2LoopFChecked}" IsEnabled="{Binding IsJac2LoopFEnabled}"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="5" x:Name="CBoxJac2LoopB" Margin="14 4 0 4" Content="B" IsChecked="{Binding IsJac2LoopBChecked}" IsEnabled="{Binding IsJac2LoopBEnabled}"/>
+                                    <!-- V点行 -->
+                                    <CheckBox Grid.Row="2" Grid.Column="0" x:Name="CBoxJac21V" IsChecked="{Binding IsJac21VChecked}" Margin="0 4 4 4"/>
+                                    <CheckBox Grid.Row="2" Grid.Column="1" x:Name="CBoxJac22V" IsChecked="{Binding IsJac22VChecked}" Margin="0 4 4 4"/>
+                                    <CheckBox Grid.Row="2" Grid.Column="2" x:Name="CBoxJac23V" IsChecked="{Binding IsJac23VChecked}" Margin="0 4 4 4" Visibility="{Binding IsJac23Station, Converter={StaticResource BoolToVis}}"/>
+                                    <Label Grid.Row="2" Grid.Column="3" x:Name="lblJac2VPoint" Content="{DynamicResource ResourceKey=VPoint}" VerticalAlignment="Center" Padding="0" Margin="6 0 0 0"/>
+                                    <CheckBox Grid.Row="2" Grid.Column="4" x:Name="CBoxJac2VPF" Margin="14 4 0 4" Content="F" IsChecked="{Binding IsJac2VPointFChecked}" IsEnabled="{Binding IsJac2VPointEnabled}"/>
+                                    <CheckBox Grid.Row="2" Grid.Column="5" x:Name="CBoxJac2VPB" Margin="14 4 0 4" Content="B" IsChecked="{Binding IsJac2VPointBChecked}" IsEnabled="{Binding IsJac2VPointEnabled}"/>
+                                </Grid>
+                                <!-- RT 列垂直居中于本组行高（两行/三行机型都自适应）。
+                                     原先靠 Label/ComboBox 的 Margin="0 10 0 0" 手工下移来“假装对齐”，
+                                     三工位机型（JBn.1/.2/.3 三行）下该列仍贴在第一行，故改为结构性居中，删掉像素补偿。 -->
+                                <StackPanel Width="25" VerticalAlignment="Center" Margin="14 0 0 0">
+                                    <Label Content="RT"/>
+                                </StackPanel>
+                                <StackPanel Width="25" VerticalAlignment="Center">
+                                    <ComboBox x:Name="CBoxJac2RT" SelectedIndex="{Binding SelectedJac2RT}" IsEnabled="{Binding SelectedJac2RTEnabled}">
+                                        <!-- 默认选中 0 -->
+                                        <ComboBoxItem>-2</ComboBoxItem>
+                                        <ComboBoxItem>-1</ComboBoxItem>
+                                        <ComboBoxItem>0</ComboBoxItem>
+                                        <ComboBoxItem>1</ComboBoxItem>
+                                        <ComboBoxItem>2</ComboBoxItem>
+                                    </ComboBox>
+                                </StackPanel>
+                            </StackPanel>
+                        </UniformGrid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <!-- 卡片：第三票卡 -->
+            <Border Style="{StaticResource CardBorderStyle}" x:Name="Jac3" Visibility="Visible">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <UniformGrid Columns="1">
+                            <StackPanel Orientation="Horizontal">
+                                <!-- 名称列与右侧线圈/V点整组垂直居中（原先 StackPanel 默认 Stretch、Label 贴顶，看着没对齐） -->
+                                <StackPanel Width="60" VerticalAlignment="Center">
+                                    <Label x:Name="lblJac3Name" Content="{Binding Jac3Name, Converter={StaticResource JacStationNameDisplayConverter}}"/>
+                                </StackPanel>
+                                <!-- 成圈/针点各占一行，每行前面各跟一组子贾卡工位勾选（X.1 X.2 X.3），后面各跟一组 R、B 复选框 -->
+                                <Grid VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <!-- 子贾卡工位表头 -->
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Jac31Header}" HorizontalAlignment="Center" Margin="0 0 4 2" FontSize="11"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Jac32Header}" HorizontalAlignment="Center" Margin="0 0 4 2" FontSize="11"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding Jac33Header}" HorizontalAlignment="Center" Margin="0 0 4 2" FontSize="11" Visibility="{Binding IsJac33Station, Converter={StaticResource BoolToVis}}"/>
+                                    <!-- 线圈行 -->
+                                    <CheckBox Grid.Row="1" Grid.Column="0" x:Name="CBoxJac31L" IsChecked="{Binding IsJac31LChecked}" Margin="0 4 4 4"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="1" x:Name="CBoxJac32L" IsChecked="{Binding IsJac32LChecked}" Margin="0 4 4 4"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="2" x:Name="CBoxJac33L" IsChecked="{Binding IsJac33LChecked}" Margin="0 4 4 4" Visibility="{Binding IsJac33Station, Converter={StaticResource BoolToVis}}"/>
+                                    <Label Grid.Row="1" Grid.Column="3" x:Name="lblJac3Loop" Content="{DynamicResource ResourceKey=Looping}" VerticalAlignment="Center" Padding="0" Margin="6 0 0 0"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="4" x:Name="CBoxJac3loopF" Margin="14 4 0 4" Content="F" IsChecked="{Binding IsJac3LoopFChecked}" IsEnabled="{Binding IsJac3LoopFEnabled}"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="5" x:Name="CBoxJac3loopB" Margin="14 4 0 4" Content="B" IsChecked="{Binding IsJac3LoopBChecked}" IsEnabled="{Binding IsJac3LoopBEnabled}"/>
+                                    <!-- V点行 -->
+                                    <CheckBox Grid.Row="2" Grid.Column="0" x:Name="CBoxJac31V" IsChecked="{Binding IsJac31VChecked}" Margin="0 4 4 4"/>
+                                    <CheckBox Grid.Row="2" Grid.Column="1" x:Name="CBoxJac32V" IsChecked="{Binding IsJac32VChecked}" Margin="0 4 4 4"/>
+                                    <CheckBox Grid.Row="2" Grid.Column="2" x:Name="CBoxJac33V" IsChecked="{Binding IsJac33VChecked}" Margin="0 4 4 4" Visibility="{Binding IsJac33Station, Converter={StaticResource BoolToVis}}"/>
+                                    <Label Grid.Row="2" Grid.Column="3" x:Name="lblJac3VPoint" Content="{DynamicResource ResourceKey=VPoint}" VerticalAlignment="Center" Padding="0" Margin="6 0 0 0"/>
+                                    <CheckBox Grid.Row="2" Grid.Column="4" x:Name="CBoxJac3VPF" Margin="14 4 0 4" Content="F" IsChecked="{Binding IsJac3VPointFChecked}" IsEnabled="{Binding IsJac3VPointEnabled}"/>
+                                    <CheckBox Grid.Row="2" Grid.Column="5" x:Name="CBoxJac3VPB" Margin="14 4 0 4" Content="B" IsChecked="{Binding IsJac3VPointBChecked}" IsEnabled="{Binding IsJac3VPointEnabled}"/>
+                                </Grid>
+                                <!-- RT 列垂直居中于本组行高（两行/三行机型都自适应）。
+                                     原先靠 Label/ComboBox 的 Margin="0 10 0 0" 手工下移来“假装对齐”，
+                                     三工位机型（JBn.1/.2/.3 三行）下该列仍贴在第一行，故改为结构性居中，删掉像素补偿。 -->
+                                <StackPanel Width="25" VerticalAlignment="Center" Margin="14 0 0 0">
+                                    <Label Content="RT"/>
+                                </StackPanel>
+                                <StackPanel Width="25" VerticalAlignment="Center">
+                                    <ComboBox x:Name="CBoxJac3RT" SelectedIndex="{Binding SelectedJac3RT}" IsEnabled="{Binding SelectedJac3RTEnabled}">
+                                        <!-- 默认选中 0 -->
+                                        <ComboBoxItem>-2</ComboBoxItem>
+                                        <ComboBoxItem>-1</ComboBoxItem>
+                                        <ComboBoxItem>0</ComboBoxItem>
+                                        <ComboBoxItem>1</ComboBoxItem>
+                                        <ComboBoxItem>2</ComboBoxItem>
+                                    </ComboBox>
+                                </StackPanel>
+                            </StackPanel>
+                        </UniformGrid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+        <!--备注行-->
+        <!--<StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0 0 0 0">
+            <Label Content="{DynamicResource ResourceKey=JacSimulationParameterSettingRemark}" />
+        </StackPanel>-->
+        <!-- 按钮行 -->
+        <!-- 行号必须落在本 Grid 真正存在的最后一行上：上面注释掉备注行时连 <RowDefinition/> 一起注释了，
+             Grid 只剩 0/1 两行，此处若还写 Grid.Row="2" 就是越界行，按钮会被挤到客户区下沿被截掉。
+             将来恢复备注行需同时补回第三个 RowDefinition 并把这里改回 2。 -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="5 10">
+            <Button Content="{DynamicResource ResourceKey=OkButton}" Style="{StaticResource ActionButtonStyle}" Click="OKButton_Click"/>
+            <Button Content="{DynamicResource ResourceKey=CancelButton}" Style="{StaticResource ActionButtonStyle}" Click="CancelButton_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

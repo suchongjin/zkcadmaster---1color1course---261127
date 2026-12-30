@@ -1,0 +1,15 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:WarpKnittingCAD.Themes">
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}" Color="White" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="Black" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="Black" />
+    <SolidColorBrush x:Key="transGray" Color="#FFE2E2E2" />
+    <SolidColorBrush x:Key="rulerLine" Color="Gray" />
+    <!--<SolidColorBrush x:Key="ButtonBackBrush" Color="#FFF7F7F7" />-->
+
+    <SolidColorBrush x:Key="Fluent.Ribbon.Brushes.RibbonTabControl.Background">white</SolidColorBrush>
+    <SolidColorBrush x:Key="Fluent.Ribbon.Brushes.RibbonTabControl.TabsGrid.Background">#F4F4F4</SolidColorBrush>
+    <SolidColorBrush x:Key="Fluent.Ribbon.Brushes.RibbonTabControl.Content.Background">#F4F4F4</SolidColorBrush>
+    <SolidColorBrush x:Key="Fluent.Ribbon.Brushes.RibbonWindow.TitleBackground">#F4F4F4</SolidColorBrush>
+</ResourceDictionary>

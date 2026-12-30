@@ -1,0 +1,23 @@
+# 忽略 NuGet 还原的依赖包文件夹
+packages/
+
+# 忽略 WPF/Visual Studio 的编译输出文件
+[Bb]in/
+[Oo]bj/
+
+# 忽略 Visual Studio 的用户配置文件
+.vs/
+*.user
+*.suo
+
+# 忽略后台更新包目录里的压缩包（单个可达上百 MB，不入库，由运维直接传到服务器）
+CloudServer/wwwroot/downloads/*.zip
+
+# 忽略 Windows 资源管理器生成的缩略图缓存
+Thumbs.db
+
+# 忽略 Visual Studio 项目升级日志
+UpgradeLog*.htm
+
+# 忽略本地编译输出日志
+build-*.txt

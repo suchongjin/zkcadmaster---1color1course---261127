@@ -1,0 +1,725 @@
+﻿<Window x:Class="WarpKnittingCAD.windows.MachineParameterWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WarpKnittingCAD.windows"
+        xmlns:wpf="clr-namespace:WarpKnittingCAD"
+        mc:Ignorable="d"
+        x:Name="Root"
+        Title="{DynamicResource ResourceKey=MachineParameterConfig}" Height="580" Width="1360" Background="#F0F0F0" AllowDrop="True" 
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner" WindowStyle="SingleBorderWindow" Closing="Window_Closing" ShowInTaskbar="False" >
+    <!-- DataGrid 可读性优化 -->
+    <Window.Resources>
+        <!--只读文本列（DataGridTextColumn 没有 CellTemplate）的居中样式，供下面六列的 ElementStyle 引用-->
+        <Style x:Key="CellCenterTextStyle" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Center"/>
+        </Style>
+        <!--作用针床列的双向本地化转换器（定义见 CustomConverter.cs）-->
+        <wpf:NeedleBedDisplayConverter x:Key="NeedleBedDisplayConverter"/>
+                <!--机号列的双向本地化转换器（0=满/1=半，定义见 CustomConverter.cs）-->
+                <wpf:GaugeDisplayConverter x:Key="GaugeDisplayConverter"/>
+        <!-- 选中行高亮：默认系统淡蓝在 AlternatingRowBackground 上几乎看不出来，改用饱和蓝底 + 白字，BorderThickness=0 避免默认选中框盖住背景 -->
+        <Style x:Key="CompactDataGridCell" TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#333"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#2F7EDA"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="CompactDataGrid" TargetType="DataGrid">
+            <Setter Property="RowHeight" Value="35"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="AlternationCount" Value="2"/>
+            <Setter Property="AlternatingRowBackground" Value="#D6E4F0"/>
+            <Setter Property="GridLinesVisibility" Value="None"/>
+            <Setter Property="SelectionMode" Value="Single"/>
+            <Setter Property="SelectionUnit" Value="FullRow"/>
+            <Setter Property="CellStyle" Value="{StaticResource CompactDataGridCell}"/>
+        </Style>
+        <Style x:Key="ActionBarButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Margin" Value="6,0"/>
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="ActionBarCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="15,10"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+        <!-- “修改”编辑开关：去掉默认方框，做成带铅笔图标的圆角开关按钮，勾选（编辑态）时蓝底白字高亮 -->
+        <Style x:Key="EditToggleStyle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#555555"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="6,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Bd" Width="32" Height="32" Background="White" BorderBrush="#C9D2E0" BorderThickness="1" CornerRadius="4" Padding="0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2F7EDA"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#2F7EDA"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#2F7EDA"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ModernComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Width" Value="150"/>
+            <Setter Property="Padding" Value="2,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Top"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="BorderBrush" Value="#D1D9E6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="White"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="Black"/>
+                </Trigger>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="Black"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+    
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="600"/>
+            <ColumnDefinition Width="750"/>
+        </Grid.ColumnDefinitions>
+        <Grid Grid.Column="0">
+            <Border  Background="White" BorderThickness="1" Margin="8 8 4 8" CornerRadius="8">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="40"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="{DynamicResource ResourceKey=MachineInfo}"  FontSize="20" FontWeight="SemiBold" Margin="10 10 0 0" Foreground="#333"/>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
+                        <CheckBox x:Name="Edit_M" Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="16" ToolTip="{DynamicResource ResourceKey=Modify}" Style="{StaticResource EditToggleStyle}" Click="Edit_M_Click"/>
+                        <Button x:Name="Add_M" Content="&#xE710;" ToolTip="{DynamicResource ResourceKey=Add}" Style="{StaticResource ActionBarButtonStyle}" Click="AddMachine_Click"/>
+                        <Button x:Name="Save_M" Content="&#xE74E;" ToolTip="{DynamicResource ResourceKey=SaveButton}" Style="{StaticResource ActionBarButtonStyle}" Click="Save_M_Click"/>
+                    </StackPanel>
+                    <Grid Grid.Row="1"  >
+                        <DataGrid x:Name="MachineDataGrid" Width="Auto" Margin="5" MouseDoubleClick="MachineDataGrid_MouseDoubleClick" SelectionChanged="MachinesDataGrid_SelectionChanged" PreviewMouseLeftButtonDown="MachineDataGrid_PreviewMouseLeftButtonDown" PreviewKeyDown="MachineDataGrid_PreviewKeyDown" AllowDrop="True" PreviewMouseMove="MachineDataGrid_PreviewMouseMove" DragOver="MachineDataGrid_DragOver" Drop="MachineDataGrid_Drop" 
+				            IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="False" HorizontalAlignment="Left"  CanUserDeleteRows="False" Grid.ColumnSpan="4" Style="{StaticResource CompactDataGrid}">
+                            <!--<DataGrid.InputBindings>
+                                --><!-- 将 DELETE 键绑定到 ViewModel 中的 DeleteProductCommand --><!--
+                                <KeyBinding Key="Delete"
+                            Command="{Binding DeleteProductCommand}"
+                            CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
+                            </DataGrid.InputBindings>-->
+                                <!--<DataGridTextColumn Header="{DynamicResource ResourceKey=No}" Width="Auto" Binding="{Binding Id}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>-->
+                            <DataGrid.Columns >
+                                <DataGridTemplateColumn Header="{DynamicResource ResourceKey=Usage}" Width="1*" local:ColumnToggle.Kind="bin:Usage">
+                                    <DataGridTemplateColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTemplateColumn.HeaderStyle>
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Path=Usage, Mode=OneWay}" Margin="2" Cursor="Hand" TextAlignment="Center" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                    <DataGridTemplateColumn.CellEditingTemplate>
+                                        <DataTemplate>
+                                            <TextBox Text="{Binding Path=Usage, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="UsageTextBox_LostFocus"
+                                                     IsReadOnly="True" MouseDoubleClick="ZeroOrOneTbM_MouseDoubleClick"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellEditingTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTemplateColumn Header="{DynamicResource ResourceKey=MachineName}" Width="1.8*" SortMemberPath="MachineName">
+                                    <DataGridTemplateColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTemplateColumn.HeaderStyle>
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Path=MachineName}" Margin="2" TextAlignment="Center"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                    <DataGridTemplateColumn.CellEditingTemplate>
+                                            <DataTemplate>
+                                            <!--出厂模板机型的机型名不可改：OpenFile 是“按名取机型”的，改名等价于删掉那台模板。
+                                                绑实体上的 IsTemplate（非数据库列）做行级只读，其它机型照旧可改；
+                                                这里不能等失焦后再比对原名：Text 用的是 UpdateSourceTrigger=PropertyChanged，
+                                                用户一边打字已一边写进内存实体、原值当场丢失，必须禁在编辑入口。-->
+                                            <TextBox Text="{Binding Path=MachineName, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="MachineNameTextBox_LostFocus" IsReadOnly="{Binding IsTemplate}" />
+                                            </DataTemplate>
+                                    </DataGridTemplateColumn.CellEditingTemplate>
+                                </DataGridTemplateColumn>
+                                
+                                <DataGridTemplateColumn Header="{DynamicResource ResourceKey=Config}" Width="1*" local:ColumnToggle.Kind="bin:Config">
+                                    <DataGridTemplateColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTemplateColumn.HeaderStyle>
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Path=Config}" Margin="2" Cursor="Hand" TextAlignment="Center"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                    <DataGridTemplateColumn.CellEditingTemplate>
+                                        <DataTemplate>
+                                            <TextBox Text="{Binding Path=Config, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="UsageTextBox_LostFocus" 
+                                                     IsReadOnly="True" MouseDoubleClick="ZeroOrOneTbM_MouseDoubleClick"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellEditingTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTextColumn Header="{DynamicResource ResourceKey=NeedleBedNum}" Width="60" IsReadOnly="True" Binding="{Binding NeedleBedNum}" ElementStyle="{StaticResource CellCenterTextStyle}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="{DynamicResource ResourceKey=GuidBarNum}" Width="60" IsReadOnly="True" Binding="{Binding GuideBarNum}" ElementStyle="{StaticResource CellCenterTextStyle}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="{DynamicResource ResourceKey=JacquardBar}" Width="60" IsReadOnly="True" Binding="{Binding JacBarNum}" ElementStyle="{StaticResource CellCenterTextStyle}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="{DynamicResource ResourceKey=GroundBar}" Width="1*" IsReadOnly="True" Binding="{Binding GndBarNum}" ElementStyle="{StaticResource CellCenterTextStyle}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="{DynamicResource ResourceKey=PatternBar}" Width="1*" IsReadOnly="True" Binding="{Binding PtnBarNum}" ElementStyle="{StaticResource CellCenterTextStyle}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
+                                <!--衬经梳栉-->
+                                <DataGridTextColumn Header="{DynamicResource ResourceKey=FBarNum}" Width="1.6*" IsReadOnly="True" Binding="{Binding FBarNum}" ElementStyle="{StaticResource CellCenterTextStyle}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
+                                <DataGridTemplateColumn Header="{DynamicResource ResourceKey=EL}" Width="1.6*" local:ColumnToggle.Kind="bin:EL">
+                                    <DataGridTemplateColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTemplateColumn.HeaderStyle>
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Path=EL}" Margin="2" Cursor="Hand" TextAlignment="Center"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                    <DataGridTemplateColumn.CellEditingTemplate>
+                                        <DataTemplate>
+                                            <TextBox Text="{Binding Path=EL, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="UsageTextBox_LostFocus" 
+                                                      IsReadOnly="True" MouseDoubleClick="ZeroOrOneTbM_MouseDoubleClick"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellEditingTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+        <Grid Grid.Column="1">
+            <Border Background="White" BorderThickness="1" CornerRadius="8" Margin="4 8 8 8">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="40"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Border BorderBrush="Gray" BorderThickness="1"  Margin="5 0 5 8" Grid.Row="2">
+                        <Label  Foreground="Red" Margin="0" Grid.Row="1">
+                            <TextBlock Text="{DynamicResource GuideBarTypes}" TextWrapping="Wrap" FontSize="11" Height="42"/>
+                        </Label>
+                    </Border>
+                    <TextBlock Grid.Row="0" Text="{DynamicResource ResourceKey=GuideBarConfig}" FontSize="20" FontWeight="SemiBold" Margin="10 10 0 0" Foreground="#333"/>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
+                        <CheckBox x:Name="Edit_G" Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="16" ToolTip="{DynamicResource ResourceKey=Modify}" Style="{StaticResource EditToggleStyle}" Click="Edit_G_Click"/>
+                        <Button x:Name="Add" Content="&#xE710;" ToolTip="{DynamicResource ResourceKey=Add}" Style="{StaticResource ActionBarButtonStyle}" Click="AddGuideBar_Click"/>
+                        <Button x:Name="Save_G" Content="&#xE74E;" ToolTip="{DynamicResource ResourceKey=SaveButton}" Style="{StaticResource ActionBarButtonStyle}" Click="Save_G_Click"/>
+                    </StackPanel>
+                    <DataGrid x:Name="GuideBarDataGrid" Width="Auto" Margin="5 5 5 0" Grid.Row="1" 
+                              IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="False" HorizontalAlignment="Stretch"  
+                              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" FrozenColumnCount="2"
+                              MouseDoubleClick="GuideBarDataGrid_MouseDoubleClick" PreviewMouseLeftButtonDown="GuideBarDataGrid_PreviewMouseLeftButtonDown" CanUserDeleteRows="False" PreviewKeyDown="GuideBarDataGrid_PreviewKeyDown" PreviewMouseWheel="GuideBarDataGrid_PreviewMouseWheel" Style="{StaticResource CompactDataGrid}">
+                        <DataGrid.Columns >
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=Usage}" Width="40" local:ColumnToggle.Kind="bin:Usage">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=Usage}" Margin="2" Cursor="Hand" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=Usage, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="UsageTextBox_LostFocus"
+                                                 IsReadOnly="True" MouseDoubleClick="ZeroOrOneTbG_MouseDoubleClick"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=GuideBarName}" Width="60">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=GuideBarName}" Margin="2" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=GuideBarName, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="GuideBarNameTextBox_LostFocus"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=ShowText}" Width="40" local:ColumnToggle.Kind="bin:Show">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=Show}" Margin="2" Cursor="Hand" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=Show, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="UsageTextBox_LostFocus"
+                                                 IsReadOnly="True" MouseDoubleClick="ZeroOrOneTbG_MouseDoubleClick"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                           
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=GuideBarType}" Width="60">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=GuideBarType}" Margin="2" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=GuideBarType, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="GuideBarTypeTextBox_LostFocus"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                            
+                            <!--机号列：存 int(0=满/1=半)，默认满。单击走 ColumnToggle 翻转器（Kind 前缀 bin，入口在 HandleSingleClick，直写模型后 UpdateTarget 重取）；
+                                显示过 GaugeDisplayConverter 按当前语言给满/半或 Full/Half；编辑模板只配只读 TextBox，双击走 GaugeTb_MouseDoubleClick-->
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=MachineGauge}" Width="50" local:ColumnToggle.Kind="bin:CombGauge">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=CombGauge, Converter={StaticResource GaugeDisplayConverter}}" Margin="2" Cursor="Hand" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=CombGauge, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource GaugeDisplayConverter}}" TextAlignment="Center"
+                                                 IsReadOnly="True" MouseDoubleClick="GaugeTb_MouseDoubleClick"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=FromRight}" Width="40" local:ColumnToggle.Kind="bin:FromRight">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=FromRight}" Margin="2" Cursor="Hand" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=FromRight, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="UsageTextBox_LostFocus"
+                                                 IsReadOnly="True" MouseDoubleClick="ZeroOrOneTbG_MouseDoubleClick"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                            
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=Status}" Width="40" local:ColumnToggle.Kind="bau:Status">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=Status}" Margin="2" Cursor="Hand" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=Status, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="StatusTextBox_LostFocus"
+                                                 IsReadOnly="True" MouseDoubleClick="BOrAOrUTb_MouseDoubleClick"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=OpenCoilButton}" Width="60" local:ColumnToggle.Kind="bin:IsOpen">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=IsOpen}" Margin="2" Cursor="Hand" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=IsOpen, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="UsageTextBox_LostFocus"
+                                                 IsReadOnly="True" MouseDoubleClick="ZeroOrOneTbG_MouseDoubleClick"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                            <!--横移线-->
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=ShogLine}" Width="50">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=LSL}" Margin="2" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=LSL, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="ShogLineTextBox_LostFocus"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                            <!--最大横移-->
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=MaxShog}" Width="60">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=MaxSL}" Margin="2" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=MaxSL, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="MaxSLTextBox_LostFocus"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                            <!--最小横移-->
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=MinShog}" Width="60">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=MinSL}" Margin="2" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=MinSL, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="MinSLTextBox_LostFocus"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                            <!--累计横移-->
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=AccEL}" Width="60">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=AccEL}" Margin="2" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=AccEL, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="TotalShogTextBox_LostFocus"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                            <!--行程-->
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=Distance}" Width="40">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=Distance}" Margin="2" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=Distance, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="DistanceTextBox_LostFocus"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                            <!--最小循环-->
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=MinLoop}" Width="60">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=MinIteration}" Margin="2" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=MinIteration, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="UsageTextBox_LostFocus"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                            <!--链块加倍-->
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=CBDouble}" Width="60">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=CBD}" Margin="2" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=CBD, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="UsageTextBox_LostFocus"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                            <!--作用针床：只能轮流切换（前→后→前后），不给用户输入。结构照搬同表格里的 A/U/B 列（bau:Status）：
+                                单击走 ColumnToggle 翻转器（Kind 前缀 anb，入口在 HandleSingleClick），
+                                编辑模板只配只读 TextBox（双击进入编辑时也只能看不能打字），循环与单击同源；
+                                循环序与显示口径的单一真源在 CustomConverter.cs 的 NeedleBedDisplayConverter-->
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=ActiveNeedleBed}" Width="60" local:ColumnToggle.Kind="anb:ANB">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <!--ANB 存的是中文规范值，显示过转换器才能随语言切换为 F/B/FB（同列在 CombParameter.xaml 里用了同一个转换器）；
+                                            翻转器写模型后靠 UpdateTarget() 重取绑定，转换器会随之重算-->
+                                        <TextBlock Text="{Binding Path=ANB, Converter={StaticResource NeedleBedDisplayConverter}}" Margin="2" Cursor="Hand" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <!--IsReadOnly=True 断掉自由输入；显示走转换器给 F/B/FB，写回时 ConvertBack 归一成中文规范值存库。
+                                            不挂 EditingTextBox_GotFocus：快照只服务于校验失败回滚，本列非法值进不来，挂了只会多留一份-->
+                                        <TextBox Text="{Binding Path=ANB, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NeedleBedDisplayConverter}}" TextAlignment="Center"
+                                                 IsReadOnly="True" MouseDoubleClick="NeedleBedTb_MouseDoubleClick"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                            
+                            <DataGridTemplateColumn Header="RT" Width="35" local:ColumnToggle.Kind="rt:RT">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=RT}" Margin="2" Cursor="Hand" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=RT, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="RTTextBox_LostFocus"
+                                                 IsReadOnly="True" MouseDoubleClick="RTTbG_MouseDoubleClick"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=MaxFNPitch}" Width="100">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=MaxFNPitch}" Margin="2" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=MaxFNPitch, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="Shogcheck_LostFocus"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=MinFNPitch}" Width="100">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=MinFNPitch}" Margin="2" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=MinFNPitch, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="Shogcheck_LostFocus"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=Max_AccEL}" Width="80">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=Max_AccEL}" Margin="2" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=Max_AccEL, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="Shogcheck_LostFocus"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="{DynamicResource ResourceKey=Min_AccEL}" Width="80">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Path=Min_AccEL}" Margin="2" TextAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=Min_AccEL, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" GotFocus="EditingTextBox_GotFocus" LostFocus="Shogcheck_LostFocus"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,128 @@
+﻿<Window x:Class="WarpKnittingCAD.windows.CombParameter"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WarpKnittingCAD.windows"
+        xmlns:wpf="clr-namespace:WarpKnittingCAD"
+        mc:Ignorable="d"
+        Title="{StaticResource ResourceKey=CombParameter}" Height="450" Width="800" Closing="Window_Closing" WindowStartupLocation="CenterOwner" ResizeMode="NoResize" 
+        WindowStyle="SingleBorderWindow" ShowInTaskbar="False">
+    <Window.Resources>
+        <!--作用针床列与 MachineParameterWindow 共用同一个双向本地化转换器（本表只读，不会触发 ConvertBack）-->
+        <wpf:NeedleBedDisplayConverter x:Key="NeedleBedDisplayConverter"/>
+    </Window.Resources>
+    <Grid>
+        <Border Height="300" Width="750" BorderBrush="Gray"  BorderThickness="2">
+            <DataGrid x:Name="GuideBarDataGrid" Height="250" Width="730" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="False" HorizontalAlignment="Center" >
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{DynamicResource ResourceKey=GuideBar}" Width="0.5*" Binding="{Binding GuideBarName}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="{DynamicResource ResourceKey=Usage}" Width="0.5*" Binding="{Binding Usage}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="{DynamicResource ResourceKey=Display}" Width="0.5*" Binding="{Binding Show}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="{DynamicResource ResourceKey=Type}" Width="0.5*" Binding="{Binding GuideBarType}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="{DynamicResource ResourceKey=Status}" Width="0.5*" Binding="{Binding Status}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="{DynamicResource ResourceKey=FromRight}" Width="0.5*" Binding="{Binding FromRight}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="{DynamicResource ResourceKey=OpenCoilButton}" Width="*" Binding="{Binding IsOpen}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="{DynamicResource ResourceKey=ShogLine}" Width="0.8*" Binding="{Binding LSL}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="{DynamicResource ResourceKey=MaxShog}" Width="*" Binding="{Binding MaxSL}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="{DynamicResource ResourceKey=MinShog}" Width="*" Binding="{Binding MinSL}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="{DynamicResource ResourceKey=AccEL}" Width="*" Binding="{Binding AccEL}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="{DynamicResource ResourceKey=Distance}" Width="0.5*" Binding="{Binding Distance}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="{DynamicResource ResourceKey=MinLoop}" Width="*" Binding="{Binding MinIteration}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="{DynamicResource ResourceKey=ActiveNeedleBed}" Width="*" Binding="{Binding ANB, Converter={StaticResource NeedleBedDisplayConverter}}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn> 
+                    <DataGridTextColumn Header="RT" Width="0.5*" Binding="{Binding RT}">
+                        <DataGridTextColumn.HeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+    </Grid>
+</Window>

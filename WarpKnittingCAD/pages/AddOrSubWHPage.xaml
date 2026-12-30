@@ -1,0 +1,92 @@
+﻿<Page x:Class="WarpKnittingCAD.pages.AddOrSubWHPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:local="clr-namespace:WarpKnittingCAD.pages"
+      xmlns:input="clr-namespace:System.Windows.Input;assembly=PresentationCore"
+      mc:Ignorable="d" xmlns:xc="http://schemas.xceed.com/wpf/xaml/toolkit"
+
+      Title="{DynamicResource ResourceKey=AddOrSubtractRows}" Height="216" Width="500" Loaded="Page_Loaded" Background="White">
+    <Grid Margin="12" VerticalAlignment="Top">
+        <Grid.Resources>
+            <Style TargetType="TextBlock">
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Margin" Value="0,0,8,0"/>
+            </Style>
+            <Style TargetType="TextBox">
+                <Setter Property="Height" Value="24"/>
+                <Setter Property="Width" Value="70"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="HorizontalAlignment" Value="Left"/>
+                <Setter Property="Text" Value="0"/>
+                <Setter Property="input:InputMethod.IsInputMethodEnabled" Value="False"/>
+                <EventSetter Event="PreviewTextInput" Handler="AcceptIntInput"/>
+                <EventSetter Event="TextChanged" Handler="TextBox_TextChanged"/>
+            </Style>
+            <Style TargetType="RadioButton">
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Margin" Value="0,0,16,0"/>
+            </Style>
+            <Style TargetType="Button">
+                <Setter Property="Width" Value="80"/>
+                <Setter Property="Height" Value="26"/>
+            </Style>
+        </Grid.Resources>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <UniformGrid Grid.Row="0" Rows="1" Columns="2">
+            <GroupBox Header="{DynamicResource ResourceKey=PatternWidth}" Margin="0,0,6,0">
+                <Grid Margin="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="34"/>
+                        <RowDefinition Height="34"/>
+                        <RowDefinition Height="34"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal">
+                        <RadioButton x:Name="AddWidthRadioButton" Content="{DynamicResource ResourceKey=Increase}" IsChecked="True"/>
+                        <RadioButton x:Name="CutWidthRadioButton" Content="{DynamicResource ResourceKey=Decrease}"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="{DynamicResource ResourceKey=StartColumn}"/>
+                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="IntTextWL"/>
+                    <TextBlock Grid.Row="2" Text="{DynamicResource ResourceKey=Columns}"/>
+                    <TextBox Grid.Row="2" Grid.Column="1" x:Name="IntTextWW"/>
+                </Grid>
+            </GroupBox>
+
+            <GroupBox Header="{DynamicResource ResourceKey=PatternHeight}" Margin="6,0,0,0">
+                <Grid Margin="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="34"/>
+                        <RowDefinition Height="34"/>
+                        <RowDefinition Height="34"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal">
+                        <RadioButton x:Name="AddHeightRadioButton" Content="{DynamicResource ResourceKey=Increase}" IsChecked="True"/>
+                        <RadioButton x:Name="CutHeightRadioButton" Content="{DynamicResource ResourceKey=Decrease}"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="{DynamicResource ResourceKey=StartRow}"/>
+                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="IntTextHT"/>
+                    <TextBlock Grid.Row="2" Text="{DynamicResource ResourceKey=Rows}"/>
+                    <TextBox Grid.Row="2" Grid.Column="1" x:Name="IntTextHH"/>
+                </Grid>
+            </GroupBox>
+        </UniformGrid>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="OkButton" Content="{DynamicResource ResourceKey=OkButton}" Margin="0,0,8,0" FontSize="12" Click="OkButton_Click" Background="White"/>
+            <Button x:Name="CancelButton" Content="{DynamicResource ResourceKey=CancelButton}" FontSize="12" Click="CancelButton_Click" Background="White"/>
+        </StackPanel>
+    </Grid>
+</Page>

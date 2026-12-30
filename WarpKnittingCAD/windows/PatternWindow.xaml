@@ -1,0 +1,139 @@
+﻿<UserControl x:Class="WarpKnittingCAD.PatternWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WarpKnittingCAD"        
+        xmlns:xc="http://schemas.xceed.com/wpf/xaml/toolkit"
+        mc:Ignorable="d"
+        Background="WhiteSmoke">
+    <UserControl.Resources>
+        <local:ColorToBrushConverter x:Key="ColorToBrushConverter"/>
+        <DrawingBrush x:Key="TransBrush"  TileMode="Tile" Stretch="Uniform" ViewportUnits="Absolute" Viewport="0,0,20,20">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <DrawingGroup.Children>
+                        <GeometryDrawing Brush="{DynamicResource {x:Static SystemColors.WindowBrushKey}}">
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="0,0,2,2"/>
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                        <GeometryDrawing Brush="{DynamicResource ResourceKey=transGray}">
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="0,0,1,1"/>
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                        <GeometryDrawing Brush="{DynamicResource ResourceKey=transGray}">
+                            <!--FFBFBFBF-->
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="1,1,1,1"/>
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                    </DrawingGroup.Children>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+    </UserControl.Resources>
+    <!-- 侧边栏纵向布局：底层内容滚动区 + 顶层改名遮罩 -->
+    <Grid>
+        <!-- 原 Margin="8,6,8,8"：左/右/下各 8 DIP 纯留白，露出 UserControl 的 WhiteSmoke 底色，
+             即所报"组织库左、右、下边框较大"的主因（占单侧 15 DIP 中的 8）。归零后仅保留顶部 6，
+             让筛选行与面板标题栏之间仍有呼吸间距。 -->
+        <Grid Margin="0,6,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+                <!-- 组织库筛选：类别 / 尺寸 -->
+                <StackPanel Orientation="Horizontal" Margin="0,2,0,4" Grid.Row="0">
+                    <TextBlock x:Name="CategoryTextBlock" Text="{DynamicResource ResourceKey=Category}" FontSize="13" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <ComboBox x:Name="KindsCombobox" SelectionChanged="KindsCombobox_SelectionChanged" Width="95" Height="22" FontSize="13" VerticalContentAlignment="Center"/>
+                    <TextBlock x:Name="SizeTextBlock" Text="{DynamicResource ResourceKey=Size}" FontSize="13" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                    <ComboBox x:Name="SizeComboBox" SelectionChanged="SizeComboBox_SelectionChanged" Width="95" Height="22" FontSize="13" VerticalContentAlignment="Center"/>
+                </StackPanel>
+
+                <!-- 组织库列表 -->
+                <Border BorderBrush="Black" BorderThickness="1" Background="White" Grid.Row="1">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="2">
+                        <!-- 列表面板原为 UniformGrid Columns="3"：列数写死，而格子又是固定 80×90，于是面板只要
+                             比 3 列所需宽度更宽，多出来的部分就全堆成右侧一条空白（实测停靠态 546 宽时空条约 260 DIP）。
+                             换 WrapPanel 后列数随可用宽度自动增减，格子尺寸不变，NearestNeighbor 的像素结构可读性也保住。
+                             同时去掉 HorizontalAlignment="Left"：它会让 ItemsControl 只取自然宽度，换行判定不如
+                             默认 Stretch 稳定；ScrollViewer 已设 HorizontalScrollBarVisibility="Disabled"，
+                             传给面板的可用宽即视口宽，WrapPanel 据此换行即正确。 -->
+                        <ItemsControl x:Name="PatternDefault" ItemsSource="{Binding}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type Image}">
+                                    <Border Background="{StaticResource TransBrush}" BorderBrush="Black" BorderThickness="1" Margin="4" Width="80" Height="90">
+                                        <Grid>
+                                            <Image RenderOptions.BitmapScalingMode="NearestNeighbor" RenderOptions.ClearTypeHint="Enabled" ToolTip="{Binding Path=size}"
+                                                Source="{Binding Path=previewBitmapSource}" MouseLeftButtonDown="PatternMouseLeftButtonDown" Cursor="Hand" Tag="{Binding Path=Id}"/>
+                                            <StackPanel>
+                                                <Button Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top" Content="X" 
+                                                    VerticalContentAlignment="Center" HorizontalContentAlignment="Center" ToolTip="删除该组织"
+                                                    Background="Red" Foreground="White" Click="DeleteButtonClick" >
+                                                    <Button.Style>
+                                                        <Style TargetType="{x:Type Button}">
+                                                            <Setter Property="Visibility" Value="Hidden" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding RelativeSource={RelativeSource TemplatedParent},Path=IsMouseOver}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
+                                                <TextBox Margin="0,50" HorizontalContentAlignment="Center" Text="{Binding Path=customName, Mode=OneWay}" Tag="{Binding Path=id}" BorderThickness="0" IsReadOnly="True"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- 选色：已移除本地色块/下拉，编辑颜色统一取用主窗口当前前景色(MainWindow.targetColor)，
+                     在主窗口 ColorUniformGrid 选中什么颜色，就用该颜色编辑组织网格 -->
+
+                <!-- 组织编辑网格 + 列/行/名称/任意形状参数：已分离至主窗口“组织覆盖”新增停靠面板的
+                     PatternEditPanel（下半区），由本类逻辑运行时驱动，故此处不再放置 -->
+
+                <!-- 编辑操作按钮(编辑/新增/绑定/复位) 与 底部(确定/取消)：已移至 PatternEditPanel 页面。
+                     其 Click 业务逻辑仍在 PatternWindow，由构造函数运行时挂接、PanelClosing 退订 -->
+        </Grid>
+
+        <!-- 组织改名遮罩（居中卡片） -->
+        <Grid x:Name="RenameGrid" Background="#7F1B1B1B" Visibility="Hidden">
+            <Border Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" Width="250" Height="140"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" BorderBrush="Gray" BorderThickness="1" CornerRadius="4">
+                <Grid Margin="12,8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Label Content="名称（name）" Grid.Row="0" Grid.Column="0" Padding="0,5,6,5" VerticalAlignment="Center"/>
+                    <TextBox x:Name="ReNameTextBox" Grid.Row="0" Grid.Column="1" Height="24" VerticalContentAlignment="Center"/>
+                    <Label Content="类别（category）" Grid.Row="1" Grid.Column="0" Padding="0,5,6,5" VerticalAlignment="Center"/>
+                    <TextBox x:Name="ReCategoryTextBox" Grid.Row="1" Grid.Column="1" Height="24" VerticalContentAlignment="Center"/>
+                    <Button x:Name="ReConfirmButton" Grid.Row="0" Grid.Column="2" Content="√" Width="26" Height="24" Margin="6,0,0,0" Click="ReConfirmButton_Click"/>
+                    <Button x:Name="ReCancelButton" Grid.Row="1" Grid.Column="2" Content="×" Width="26" Height="24" Margin="6,6,0,0" VerticalAlignment="Top" Click="ReCancelButton_Click"/>
+                    <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                        <TextBlock Text="修改组织名称与类别" FontSize="11" Foreground="Gray"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

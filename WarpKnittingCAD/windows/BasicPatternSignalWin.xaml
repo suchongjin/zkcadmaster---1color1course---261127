@@ -1,0 +1,443 @@
+<Window x:Class="WarpKnittingCAD.windows.BasicPatternSignalWin"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WarpKnittingCAD.windows"
+        mc:Ignorable="d"
+        Closed="Window_Close"
+        ContentRendered="Window_ContentRendered"
+        Title="{DynamicResource ResourceKey = BasicFabricButton}" Height="700" Width="1250" WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" WindowStyle="SingleBorderWindow" ShowInTaskbar="False">
+
+    <!-- 意匠横列数=1 的基本组织信号页。以 BasicPatternWinNew 为底改造，旧页一行未动（规格见 specs/DesignRowCourse-Design.md §8）。
+         与旧页的结构差异：
+         1) 左栏 230 宽面板整块删除（放大区、offCode1~8、更新按钮、orgInfo 全不要），ColumnDefinitions 只剩一列；
+         2) 每色卡片原 6 张 120×120 垫纱图换成叠加框，排布与旧页同序：纵列（普通 1 / 纵列单独设置 2 / 三工位 3）
+            × 贾卡梳（按 jacBarNum 1/2/3）从上到下，位置即代表梳子，故同一色在贾卡1、贾卡2 各占一格；
+         3) 框内不再分前/后床两张图，改为**一列 N 行**，N = mainWin.jacSignalRow = F=1 时基准 jacOutRow 的一半
+            ⇒ 1*2→1 行、1*4→2 行、2*2→2 行、2*4→4 行（用户 2026-11-23 定档：一格颜色代表一个横列的信号、
+            信号数为原来的一半，jacOutRow 也要跟着 DesignRowCourse 减半；「只要一列就可以了」）；
+            **1 个字母 = 1 个 OffCode 字符 = 1 个贾卡信号**，页面字母数与库里串长 1:1
+            （此前「上下两格 + 一字母绑 2 字符 + 串长仍 = jacOutRow」的画法，被用户实测指出
+            「库里 8 个信号、页面只显示 4 个，这样怎么能取正确」，已作废）；
+            点一个信号格 = 只换它自己那一个字符；
+            **行序从下往上**（用户 2026-11-23：「数据是从下往上排列，不是从上往下」）：最下一行 = char[0] = 第 0 个信号，
+            越往上字符下标越大，与导出侧自下而上扫描意匠行同向（FileRWProcess 里意匠行循环从 totalBmpHeight 减到 0）；
+            框宽恒 32（2026-11-23 用户「改为现有宽度一半」，原 64；列宽 68 不变，框在列内居中），每行 24 高 ⇒ 框高 = N × 24（2*4 为 4 行 96）；色块条 60×16、卡片宽 68／136／204，
+            窗体尺寸与旧窗体一致（Height 700、Width 1250）；
+         4) 贾卡梳名不再每色重复，改由左侧独立表头 jacNameHeader 只写一遍（2026-11-23 用户要求）。
+         数据侧：叠加框的 H/T 已接 OrgCodeConfigData.OffCode（读初值 + 点击按信号写回，见 code-behind 的
+            SignalCount = mainWin.jacSignalRow）；JBx.n 文本框与对拉按旧页判据点亮、取值，「确定」时写回 jacBasicPatternInfo。 -->
+    <Window.Resources>
+        <!-- 信号叠加框：**底色就是信号本身**——H=不偏移→白底黑字，T=偏移→红底白字，三工位 T1/T2 用旧页原色
+             Aqua/Aquamarine（用户 2026-11-21 定的配色；点击粒度已于 2026-11-23 收到「一个信号格」）。
+             框是一列 N 行、每行 24 高独占框宽 32（原 64，用户要求减半），N = mainWin.jacSignalRow ⇒ 1*2→1、1*4→2、2*2→2、2*4→4 行；
+             **行序从下往上**：最下一行是第 0 个信号，往上递增。
+             实测机型 RDPJ6/2（双针床双贾卡、2*4、基准 jacOutRow=8）在 F=1 下：串长 4、框内 4 个字母，
+             自下往上数第 k 个字母 = char[k] = 第 k 个信号 = 链块第 k/2 个 pair 的第 k%2 个数字
+             （DowithCombString 按串长步进 ⇒ 4 字符只偏移链块前 2 个 pair；F=1 的链块该不该同步缩到 2 pair
+             尚未定档，见 specs/DesignRowCourse-Design.md §8 的遗留项）。
+             行与字母都由 code-behind 的 SignalBox_Loaded 动态生成并回读 OffCode，XAML 这里只留一个空的 segmentHost。
+             顶/底外扩横线已于 2026-11-21 删除（用户问「方框上的横线是什么、能否去除」→ 去掉）。 -->
+        <Style x:Key="SignalBox" TargetType="ContentControl">
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="Auto"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <Border BorderBrush="#FF555555" BorderThickness="1" Background="White">
+                            <!-- 一列 N 行由 code-behind 的 SignalBox_Loaded 生成（N = mainWin.jacSignalRow），每行一个信号格、行高 24，非末行自带 1px 底部分隔线。 -->
+                            <StackPanel x:Name="segmentHost" Orientation="Vertical"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Background="AliceBlue">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="30"/>
+            <RowDefinition Height="30"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="30"/>
+            <RowDefinition Height="30"/>
+            <RowDefinition Height="50"/>
+        </Grid.RowDefinitions>
+
+        <!-- Row6 底部按钮行：与旧页同构，左栏撤掉后不再需要 ColumnSpan -->
+        <Grid Grid.Row="6" Margin="10,0">
+            <TextBlock Text="{DynamicResource ResourceKey=ModelSelection}" HorizontalAlignment="Left" Margin="15,12,0,0"/>
+            <!-- 模板下拉与行内删除✕：结构照搬旧页，数据源由后台以 BasicTemplateItem 填充（首项“请选择”CanDelete=false） -->
+            <ComboBox x:Name="comApplyTemplate" SelectionChanged="comApplyTemplate_SelectionChanged"
+                      Width="160" Height="25" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="78,8,0,0">
+                <ComboBox.ItemContainerStyle>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="Padding" Value="2,0"/>
+                    </Style>
+                </ComboBox.ItemContainerStyle>
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <Button x:Name="itemDelete" Grid.Column="1" Width="14" Height="14" MinWidth="0" Padding="0"
+                                    Margin="6,0,2,0" Background="Transparent" BorderThickness="0" Visibility="Collapsed" ToolTip="{DynamicResource ResourceKey=DeleteTemplate}"
+                                    PreviewMouseLeftButtonDown="DeleteTemplateItem_PreviewMouseDown">
+                                <Path Data="M 0,0 L 8,8 M 8,0 L 0,8"
+                                      Stroke="#FFC62828" StrokeThickness="2"
+                                      StrokeEndLineCap="Round" StrokeStartLineCap="Round"
+                                      Stretch="Uniform" Width="8" Height="8"/>
+                            </Button>
+                        </Grid>
+                        <DataTemplate.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ComboBoxItem}}" Value="True"/>
+                                    <Condition Binding="{Binding CanDelete}" Value="True"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="itemDelete" Property="Visibility" Value="Visible"/>
+                            </MultiDataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button x:Name="btnApplyTemplate" Click="btnApplyTemplate_Click" Padding="0"
+                    ToolTip="{DynamicResource ResourceKey=ApplyTemplate}"
+                    Width="26" Height="26" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="250,8,0,0">
+                <Viewbox Width="18" Height="18">
+                    <Canvas Width="24" Height="24">
+                        <Rectangle Canvas.Left="3" Canvas.Top="19" Width="18" Height="3.2" RadiusX="1.3" RadiusY="1.3" Fill="#FF42556A"/>
+                        <Line X1="12" Y1="17.5" X2="12" Y2="7" Stroke="#FF2E7D32" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        <Polygon Points="6.5,9.5 17.5,9.5 12,3" Fill="#FF2E7D32"/>
+                    </Canvas>
+                </Viewbox>
+            </Button>
+            <Button x:Name="btnSaveTemplate" Click="btnSaveTemplate_Click" Padding="0"
+                    ToolTip="{DynamicResource ResourceKey=SaveAsButton}"
+                    Width="26" Height="26" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="290,8,0,0">
+                <Viewbox Width="18" Height="18">
+                    <Canvas Width="24" Height="24">
+                        <Rectangle Canvas.Left="3" Canvas.Top="19" Width="18" Height="3.2" RadiusX="1.3" RadiusY="1.3" Fill="#FF42556A"/>
+                        <Line X1="12" Y1="2.5" X2="12" Y2="13" Stroke="#FF2F5B8F" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        <Polygon Points="6.5,11 17.5,11 12,17.5" Fill="#FF2F5B8F"/>
+                    </Canvas>
+                </Viewbox>
+            </Button>
+
+            <Button x:Name="btnLock" Content="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="16" ToolTip="{DynamicResource ResourceKey=LockButton}" HorizontalAlignment="Right" Margin="0,8,280,0" VerticalAlignment="Top"
+                    Width="80" Height="25" Click="btnLock_Click"/>
+            <Button x:Name="btnApply" Content="{DynamicResource ResourceKey=ApplyButton}" HorizontalAlignment="Right" Margin="0,8,190,0" VerticalAlignment="Top"
+                    Width="80" Height="25" Click="btnApply_Click"/>
+            <Button x:Name="btnOk" Content="{DynamicResource ResourceKey=OkButton}" HorizontalAlignment="Right" Margin="0,8,100,0" VerticalAlignment="Top"
+                    Width="80" Height="25" Click="btnOk_Click"/>
+            <Button x:Name="btnCancel" Content="{DynamicResource ResourceKey=CancelButton}" HorizontalAlignment="Right" Margin="0,8,10,0" VerticalAlignment="Top"
+                    Width="80" Height="25" Click="btnCancel_Click"/>
+        </Grid>
+
+        <!-- Row0：旧页这里是「左栏 230 放大区 + 右栏色卡片」两列，左栏整块删除后色卡片占满整宽 -->
+        <Border Grid.Row="0" BorderBrush="Black" BorderThickness="1" Margin="10,10,10,0">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                          PreviewMouseWheel="ScrollViewer_PreviewMouseWheel">
+                <ScrollViewer.InputBindings>
+                    <MouseBinding
+                        Gesture="Control+WheelClick"
+                        Command="ScrollBar.PageLeftCommand"
+                        CommandParameter="{Binding RelativeSource={RelativeSource Self}}"/>
+                </ScrollViewer.InputBindings>
+                <StackPanel Margin="10,10,20,10" Orientation="Horizontal">
+                    <!-- 贾卡梳名表头：与色卡片同宽方向排在最左侧，一条 60 宽的固定列，只写一遍 JB3/JB4/JB5。
+                         这里刻意用 Canvas 而不是 StackPanel 撑高度——纵向位置不能靠猜：卡片里框的 Y 由
+                         「色块条 16 + RT 行 + 6 边距」叠出来，勾没勾「按颜色设置RT」都会改变 RT 行内容。
+                         所以由 code-behind 的 UpdateJacNameHeader() 取第一张卡片里 boxOdd1/2/3 的实测位置，
+                         TransformToVisual 换算到本 Canvas 后落字，保证梳名与它那一行的框逐像素居中对齐。
+                         代价（已如实告知）：表头在横向滚动区内部，色卡很多、横向滚起来时它会跟着一起移。 -->
+                    <Canvas x:Name="jacNameHeader" Width="60" Margin="0,0,6,0"/>
+                    <ItemsControl x:Name="jacBP">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="AntiqueWhite" BorderThickness="1">
+                                    <StackPanel x:Name="fabricPanel" Orientation="Vertical" HorizontalAlignment="Center" Background="AliceBlue"
+                                                Width="{Binding PanelWidth}">
+                                        <Grid>
+                                            <Rectangle Fill="{Binding RectangleColor}" Width="60" Height="16" Margin="0" />
+                                            <Button x:Name="RectangleBtn" Tag="{Binding ColorIndex}" Background="Transparent" BorderBrush="Transparent" Width="58" Height="16" Margin="0" Click="RectangleBtn_Click" />
+                                            <Label Content="{Binding ColorIndex}" HorizontalAlignment="Center" VerticalAlignment="Top" FontSize="14" Foreground="Black"/>
+                                        </Grid>
+                                        <StackPanel Orientation="Horizontal" Width="Auto" Height="Auto" Background="AntiqueWhite">
+                                            <StackPanel Width="68" Height="Auto">
+                                                <Grid x:Name="odd_RTset" HorizontalAlignment="Center">
+                                                    <Label x:Name="lblOddNeedle" Margin="6,0,0,0" Content="1" Visibility="{Binding OddNeedleVisibility}"
+                                                           HorizontalAlignment="{Binding OddNeedleAlignment}"/>
+                                                    <Label x:Name="lblOddRT" Content="RT:" Margin="12,0,0,0" Visibility="{Binding OddRTVisibility}"/>
+                                                    <ComboBox x:Name="comboOddRT" SelectedIndex="{Binding OddRTValue}" Width="28" Margin="36,0,0,0" HorizontalContentAlignment="Right"
+                                                              Visibility="{Binding ComboOddRTVisibility}" Tag="{Binding ColorIndex}" SelectionChanged="comboOddRT_SelectionChanged" MouseLeftButtonUp="comboOddRT_MouseLeftButtonUp">
+                                                        <ComboBoxItem>-2</ComboBoxItem>
+                                                        <ComboBoxItem>-1</ComboBoxItem>
+                                                        <ComboBoxItem>0</ComboBoxItem>
+                                                        <ComboBoxItem>1</ComboBoxItem>
+                                                        <ComboBoxItem>2</ComboBoxItem>
+                                                    </ComboBox>
+                                                </Grid>
+                                            </StackPanel>
+                                            <StackPanel Width="68" Height="Auto">
+                                                <Grid x:Name="even_RTset" HorizontalAlignment="Center">
+                                                    <Label x:Name="lblEvenNeedle" Margin="6,0,0,0" Content="2" Visibility="{Binding EvenNeedleVisibility}"
+                                                           HorizontalAlignment="{Binding EvenNeedleAlignment}"/>
+                                                    <Label x:Name="lblEvenRT" Content="RT:" Margin="12,0,0,0" Visibility="{Binding EvenRTVisibility}"/>
+                                                    <ComboBox x:Name="comboEvenRT" SelectedIndex="{Binding EvenRTValue}" Width="28" Margin="36,0,0,0" HorizontalContentAlignment="Right"
+                                                              Visibility="{Binding ComboEvenRTVisibility}" Tag="{Binding ColorIndex}" SelectionChanged="comboEvenRT_SelectionChanged">
+                                                        <ComboBoxItem>-2</ComboBoxItem>
+                                                        <ComboBoxItem>-1</ComboBoxItem>
+                                                        <ComboBoxItem>0</ComboBoxItem>
+                                                        <ComboBoxItem>1</ComboBoxItem>
+                                                        <ComboBoxItem>2</ComboBoxItem>
+                                                    </ComboBox>
+                                                </Grid>
+                                            </StackPanel>
+                                            <StackPanel Width="68" Height="Auto">
+                                                <Grid x:Name="Three_RTset" HorizontalAlignment="Center">
+                                                    <Label x:Name="lblThreeNeedle" Margin="6,0,0,0" Content="3" Visibility="{Binding ThreeNeedleVisibility}"
+                                                           HorizontalAlignment="{Binding ThreeNeedleAlignment}"/>
+                                                    <Label x:Name="lblThreeRT" Content="RT:" Margin="12,0,0,0" Visibility="{Binding ThreeRTVisibility}"/>
+                                                    <ComboBox x:Name="comboThreeRT" SelectedIndex="{Binding ThreeRTValue}" Width="28" Margin="36,0,0,0" HorizontalContentAlignment="Right"
+                                                            Visibility="{Binding ComboThreeRTVisibility}" Tag="{Binding ColorIndex}" SelectionChanged="comboThreeRT_SelectionChanged">
+                                                        <ComboBoxItem>-2</ComboBoxItem>
+                                                        <ComboBoxItem>-1</ComboBoxItem>
+                                                        <ComboBoxItem>0</ComboBoxItem>
+                                                        <ComboBoxItem>1</ComboBoxItem>
+                                                        <ComboBoxItem>2</ComboBoxItem>
+                                                    </ComboBox>
+                                                </Grid>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <!-- 纵列（奇/偶/第三）× 贾卡梳（1/2/3）两级结构，与旧页 jac_1/jac_2/jac_3 同序：
+                                             列内从上到下 = 贾卡1、贾卡2、贾卡3，位置本身就代表梳子，所以每梳只剩 1 个框
+                                             （旧页每梳是前床+后床两张图，本页一个框内含上/下两格＝两个横列）。
+                                             显隐沿用旧页 Jk* 口径：奇数列 Jk1/Jk2/Jk3、偶数列 Jk12/Jk22/Jk32、第三列 Jk13/Jk23/Jk33，
+                                             由 code-behind 按「色→梳归属」与纵列模式赋值；列宽 68，卡片宽 68／136／204。
+                                             【2026-11-23 改】框左侧的梳名 Label 撤掉：色一多就把 JB3/JB4 重复几十遍，
+                                             是噪声不是信息（用户 2026-11-23 实测反馈）。梳名改到色卡片左侧那条独立表头
+                                             （jacNameHeader）里只写一遍，位置由 code-behind 实测第一张卡片的框对齐。
+                                             Label 撤掉后 slot 不再需要 Grid 包一层，恢复裸 ContentControl，
+                                             行间 6px 间距也从原 Grid 的 Margin 移回框上。
+                                             Tag 是「梳号|纵列号」两段字面量（不写色号：实测标记扩展解析会把 '|' 之后
+                                             的内容整个吞掉，2026-11-22 已改为色号由 code-behind 从 DataContext 取）。
+                                             取/写 OffCode 靠梳号定 JacIndex、靠纵列号定 OddNeedle
+                                             （旧页 1=奇数列、0=偶数列、3=第三列、2=全针）。 -->
+                                        <StackPanel Orientation="Horizontal" Width="Auto" Height="Auto" Margin="0,6,0,0">
+                                            <StackPanel Orientation="Vertical" Width="68">
+                                                <!--相邻梳子信号框之间留 24px（原 6px→12px）：两格 H 仍偏近，再按用户要求翻倍。-->
+                                                <ContentControl x:Name="boxOdd1" Style="{StaticResource SignalBox}" Visibility="{Binding Jk1}" Loaded="SignalBox_Loaded" Tag="0|0"/>
+                                                <ContentControl x:Name="boxOdd2" Style="{StaticResource SignalBox}" Visibility="{Binding Jk2}" Loaded="SignalBox_Loaded" Tag="1|0" Margin="0,24,0,0"/>
+                                                <ContentControl x:Name="boxOdd3" Style="{StaticResource SignalBox}" Visibility="{Binding Jk3}" Loaded="SignalBox_Loaded" Tag="2|0" Margin="0,24,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Vertical" Width="68">
+                                                <ContentControl x:Name="boxEven1" Style="{StaticResource SignalBox}" Visibility="{Binding Jk12}" Loaded="SignalBox_Loaded" Tag="0|1"/>
+                                                <ContentControl x:Name="boxEven2" Style="{StaticResource SignalBox}" Visibility="{Binding Jk22}" Loaded="SignalBox_Loaded" Tag="1|1" Margin="0,24,0,0"/>
+                                                <ContentControl x:Name="boxEven3" Style="{StaticResource SignalBox}" Visibility="{Binding Jk32}" Loaded="SignalBox_Loaded" Tag="2|1" Margin="0,24,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Vertical" Width="68">
+                                                <ContentControl x:Name="boxThree1" Style="{StaticResource SignalBox}" Visibility="{Binding Jk13}" Loaded="SignalBox_Loaded" Tag="0|2"/>
+                                                <ContentControl x:Name="boxThree2" Style="{StaticResource SignalBox}" Visibility="{Binding Jk23}" Loaded="SignalBox_Loaded" Tag="1|2" Margin="0,24,0,0"/>
+                                                <ContentControl x:Name="boxThree3" Style="{StaticResource SignalBox}" Visibility="{Binding Jk33}" Loaded="SignalBox_Loaded" Tag="2|2" Margin="0,24,0,0"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <Grid x:Name="mask" Grid.Row="0" Grid.RowSpan="7" Visibility="Collapsed" Background="#E6E9EEF4">
+            <Border Background="White" BorderBrush="#33000000" BorderThickness="1"
+                    CornerRadius="10" Padding="28,20" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.25"/></Border.Effect>
+                <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" FontSize="40"
+                               Foreground="#F57C00" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                    <TextBlock Text="{DynamicResource ResourceKey=Locking}" FontSize="20"
+                               Foreground="#424242" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Row1：JBx.1 文本框行。旧页语义是「选中色 + 更新」，本页改为批量设定（对所有颜色生效），处理器待接数据阶段实现 -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Margin="10,0" Orientation="Horizontal">
+                <Label x:Name="lblJB11" Content="JB1.1" Width="45" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Hidden"/>
+                <TextBox x:Name="JB11" Margin="0,2" TextWrapping="Wrap" Text="" Width="160" VerticalAlignment="Center" Visibility="Hidden" HorizontalAlignment="Center" TextChanged="JB11ChangeBasicPattern"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="10,0" Orientation="Horizontal">
+                <Label x:Name="lblJB21" Content="JB2.1" Width="45" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Hidden"/>
+                <TextBox x:Name="JB21" Margin="0,2" TextWrapping="Wrap" Text="" Width="160" VerticalAlignment="Center" Visibility="Hidden" TextChanged="JB21ChangeBasicPattern"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Margin="10,0" Orientation="Horizontal">
+                <Label x:Name="lblJB31" Content="JB3.1" Width="45" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Hidden"/>
+                <TextBox x:Name="JB31" Margin="0,2" TextWrapping="Wrap" Text="" Width="160" VerticalAlignment="Center" Visibility="Hidden" TextChanged="JB31ChangeBasicPattern"/>
+            </StackPanel>
+            <CheckBox Grid.Column="3" x:Name="Independent" Content="{DynamicResource ResourceKey=Independent}"
+                Width="230" Height="20" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Independent_Click"/>
+        </Grid>
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Margin="10,0" Orientation="Horizontal">
+                <Label x:Name="lblJB12" Content="JB1.2" Width="45" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Hidden"/>
+                <TextBox x:Name="JB12" Margin="0,2" TextWrapping="Wrap" Text="" Width="160" VerticalAlignment="Center" Visibility="Hidden" HorizontalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="10,0" Orientation="Horizontal">
+                <Label x:Name="lblJB22" Content="JB2.2" Width="45" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Hidden"/>
+                <TextBox x:Name="JB22" Margin="0,2" TextWrapping="Wrap" Text="" Width="160" VerticalAlignment="Center" Visibility="Hidden" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Margin="10,0" Orientation="Horizontal">
+                <Label x:Name="lblJB32" Content="JB3.2" Width="45" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Hidden"/>
+                <TextBox x:Name="JB32" Margin="0,2" TextWrapping="Wrap" Text="" Width="160" VerticalAlignment="Center" Visibility="Hidden" />
+            </StackPanel>
+            <CheckBox Grid.Column="3" x:Name="RT_color" Content="{DynamicResource ResourceKey=RT_color}" Width="230" Height="20"
+              HorizontalAlignment="Right" VerticalAlignment="Center" Click="RT_color_Click"/>
+        </Grid>
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Margin="10,0" Orientation="Horizontal">
+                <Label x:Name="lblJB13" Content="JB1.3" Width="45" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <TextBox x:Name="JB13" Margin="0,2" TextWrapping="Wrap" Text="" Width="160" VerticalAlignment="Center" Visibility="Collapsed" HorizontalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="10,0" Orientation="Horizontal">
+                <Label x:Name="lblJB23" Content="JB2.3" Width="45" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <TextBox x:Name="JB23" Margin="0,2" TextWrapping="Wrap" Text="" Width="160" VerticalAlignment="Center" Visibility="Collapsed" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Margin="10,0" Orientation="Horizontal">
+                <Label x:Name="lblJB33" Content="JB3.3" Width="45" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <TextBox x:Name="JB33" Margin="0,2" TextWrapping="Wrap" Text="" Width="160" VerticalAlignment="Center" Visibility="Collapsed" />
+            </StackPanel>
+        </Grid>
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel x:Name="rtGrp1" Grid.Column="0" Margin="10,0" Orientation="Horizontal" Visibility="Collapsed">
+                <Label Content="RT" Width="45" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                <Label x:Name="lblJac1RTf" Content="{DynamicResource Front}" Width="Auto" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <ComboBox x:Name="comboJac1RT" Width="40" Height="22" Margin="0,0,0,0" VerticalAlignment="Center">
+                    <ComboBoxItem>-2</ComboBoxItem>
+                    <ComboBoxItem>-1</ComboBoxItem>
+                    <ComboBoxItem>0</ComboBoxItem>
+                    <ComboBoxItem>1</ComboBoxItem>
+                    <ComboBoxItem>2</ComboBoxItem>
+                </ComboBox>
+                <Label x:Name="lblJac1RTb" Content="{DynamicResource Back}" Width="Auto" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <ComboBox x:Name="comboJac1RTb" Width="40" Height="22" Margin="0,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                    <ComboBoxItem>-2</ComboBoxItem>
+                    <ComboBoxItem>-1</ComboBoxItem>
+                    <ComboBoxItem>0</ComboBoxItem>
+                    <ComboBoxItem>1</ComboBoxItem>
+                    <ComboBoxItem>2</ComboBoxItem>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel x:Name="rtGrp2" Grid.Column="1" Margin="10,0" Orientation="Horizontal" Visibility="Collapsed">
+                <Label Content="RT" Width="45" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                <Label x:Name="lblJac2RTf" Content="{DynamicResource Front}" Width="Auto" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <ComboBox x:Name="comboJac2RT" Width="40" Height="22" Margin="0,0,0,0" VerticalAlignment="Center">
+                    <ComboBoxItem>-2</ComboBoxItem>
+                    <ComboBoxItem>-1</ComboBoxItem>
+                    <ComboBoxItem>0</ComboBoxItem>
+                    <ComboBoxItem>1</ComboBoxItem>
+                    <ComboBoxItem>2</ComboBoxItem>
+                </ComboBox>
+                <Label x:Name="lblJac2RTb" Content="{DynamicResource Back}" Width="Auto" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <ComboBox x:Name="comboJac2RTb" Width="40" Height="22" Margin="0,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                    <ComboBoxItem>-2</ComboBoxItem>
+                    <ComboBoxItem>-1</ComboBoxItem>
+                    <ComboBoxItem>0</ComboBoxItem>
+                    <ComboBoxItem>1</ComboBoxItem>
+                    <ComboBoxItem>2</ComboBoxItem>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel x:Name="rtGrp3" Grid.Column="2" Margin="10,0" Orientation="Horizontal" Visibility="Collapsed">
+                <Label Content="RT" Width="45" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                <Label x:Name="lblJac3RTf" Content="{DynamicResource Front}" Width="Auto" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <ComboBox x:Name="comboJac3RT" Width="40" Height="22" Margin="0,0,0,0" VerticalAlignment="Center">
+                    <ComboBoxItem>-2</ComboBoxItem>
+                    <ComboBoxItem>-1</ComboBoxItem>
+                    <ComboBoxItem>0</ComboBoxItem>
+                    <ComboBoxItem>1</ComboBoxItem>
+                    <ComboBoxItem>2</ComboBoxItem>
+                </ComboBox>
+                <Label x:Name="lblJac3RTb" Content="{DynamicResource Back}" Width="Auto" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <ComboBox x:Name="comboJac3RTb" Width="40" Height="22" Margin="0,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                    <ComboBoxItem>-2</ComboBoxItem>
+                    <ComboBoxItem>-1</ComboBoxItem>
+                    <ComboBoxItem>0</ComboBoxItem>
+                    <ComboBoxItem>1</ComboBoxItem>
+                    <ComboBoxItem>2</ComboBoxItem>
+                </ComboBox>
+            </StackPanel>
+        </Grid>
+        <Grid Grid.Row="5">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Margin="10,0" Orientation="Horizontal" Visibility="Visible">
+                <Label x:Name="lblDirJB12" Content="{DynamicResource ResourceKey=CrossPull}" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Hidden"/>
+                <CheckBox Content="{DynamicResource ResourceKey=FrontNeedleBed}" x:Name="RBR_Front_12" Margin="10,0,0,0" VerticalAlignment="Center"
+                             Visibility="Hidden" Checked="JB11_Opposite_Checked" Unchecked="JB11_Opposite_Checked"/>
+                <CheckBox Content="{DynamicResource ResourceKey=BackNeedleBed}" x:Name="RBR_Back_12" Margin="10,0,0,0" VerticalAlignment="Center"
+                             Visibility="Hidden" IsEnabled="False" Checked="JB11_Opposite_Checked" Unchecked="JB11_Opposite_Checked"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="10,0" Orientation="Horizontal" Visibility="Visible">
+                <Label x:Name="lblDirJB22" Content="{DynamicResource ResourceKey=CrossPull}" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Hidden"/>
+                <CheckBox Content="{DynamicResource ResourceKey=FrontNeedleBed}" x:Name="RBR_Front_22" Margin="10,0,0,0" VerticalAlignment="Center"
+                             Visibility="Hidden" Checked="JB21_Opposite_Checked" Unchecked="JB21_Opposite_Checked"/>
+                <CheckBox Content="{DynamicResource ResourceKey=BackNeedleBed}" x:Name="RBR_Back_22" Margin="10,0,0,0" VerticalAlignment="Center"
+                             Visibility="Hidden" IsEnabled="False" Checked="JB21_Opposite_Checked" Unchecked="JB21_Opposite_Checked"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Margin="10,0" Orientation="Horizontal" Visibility="Visible">
+                <Label x:Name="lblDirJB32" Content="{DynamicResource ResourceKey=CrossPull}" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Hidden"/>
+                <CheckBox Content="{DynamicResource ResourceKey=FrontNeedleBed}" x:Name="RBR_Front_32" Margin="10,0,0,0" VerticalAlignment="Center"
+                             Visibility="Hidden" Checked="JB31_Opposite_Checked" Unchecked="JB31_Opposite_Checked"/>
+                <CheckBox Content="{DynamicResource ResourceKey=BackNeedleBed}" x:Name="RBR_Back_32" Margin="10,0,0,0" VerticalAlignment="Center"
+                             Visibility="Hidden" IsEnabled="False" Checked="JB31_Opposite_Checked" Unchecked="JB31_Opposite_Checked"/>
+            </StackPanel>
+            <CheckBox Grid.Column="3" x:Name="HT_inverse" Content="{DynamicResource ResourceKey=HT_inverse}" Width="230" Height="20" HorizontalAlignment="Right" Margin="0"
+              VerticalAlignment="Center" Click="HT_inverse_Click"/>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,134 @@
+﻿<Page x:Class="WarpKnittingCAD.pages.MaterialPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:local="clr-namespace:WarpKnittingCAD.pages"
+      mc:Ignorable="d" 
+      Title="{DynamicResource ResourceKey=MaterialButton}" Height="500" Width="730"  Background="#F0F0F0">
+    <Page.Resources>
+        <Style x:Key="CompactDataGrid" TargetType="DataGrid">
+            <Setter Property="RowHeight" Value="35"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="AlternationCount" Value="2"/>
+            <Setter Property="AlternatingRowBackground" Value="#F3F8FF"/>
+            <Setter Property="GridLinesVisibility" Value="None"/>
+            <Setter Property="SelectionMode" Value="Single"/>
+            <Setter Property="SelectionUnit" Value="FullRow"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="ModernComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Width" Value="150"/>
+            <Setter Property="Padding" Value="2,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Top"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="BorderBrush" Value="#D1D9E6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="White"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="Black"/>
+                </Trigger>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="Black"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Page.Resources>
+
+    <Grid >
+        <Border  Background="White" BorderThickness="1" Margin="0 5 " CornerRadius="5">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="435"/>
+                    <RowDefinition Height="60"/>
+                </Grid.RowDefinitions>
+
+                <DataGrid Grid.Row="0" x:Name="MaterialGrid" AutoGenerateColumns="False" RowHeight="30" Margin="10" MouseDoubleClick="MaterialDataGrid_MouseDoubleClick" 
+                  CanUserAddRows="False"  MouseRightButtonDown="DataGrid_MouseRightButtonDown" 
+                  ContextMenuOpening="DataGrid_ContextMenuOpening" Style="{StaticResource CompactDataGrid}">
+                    <DataGrid.Resources>
+                        <Style TargetType="DataGridColumnHeader">
+                            <!-- 核心：水平居中 -->
+                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                        </Style>
+                    </DataGrid.Resources>
+                    <DataGrid.ContextMenu>
+                        <ContextMenu x:Name="dataGridContextMenu">
+                            <!-- 删除菜单项 -->
+                            <MenuItem Header="删除" 
+                              Click="DeleteMaterial_Click"
+                              x:Name="deleteMenuItem"/>
+                            <!-- 取消菜单项 -->
+                            <MenuItem Header="取消" 
+                              Click="CancelMenuItem_Click"/>
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
+                    <DataGrid.Columns>
+
+                        <!-- 第0列：名称列 -->
+                        <!--<DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="50" Visibility="Hidden"/>-->
+                        <DataGridTextColumn Header="{DynamicResource ResourceKey=MaterialButton}" Binding="{Binding MaterialName}" Width="45"/>
+
+                        <!-- 第1列：颜色列（核心，无Interactivity依赖） -->
+                        <DataGridTemplateColumn Header="{DynamicResource ResourceKey=ColorBarMenu}" Width="80">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <!-- 显示选中的颜色块 + 直接绑定点击事件 -->
+                                    <Border x:Name="colorBorder" 
+                                    Background="{Binding SelectedColor}"
+                                    BorderBrush="Gray" 
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Margin="2"
+                                    Cursor="Hand"
+                                    MouseLeftButtonDown="ColorBorder_MouseLeftButtonDown">
+                                        <!-- 存储当前行数据到Tag，方便事件中获取 -->
+                                        <Border.Tag>
+                                            <Binding />
+                                        </Border.Tag>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- 第2列：颜色值显示列 -->
+                        <DataGridTextColumn Header="{DynamicResource ResourceKey=MaterialColor}" Binding="{Binding MaterialColor}" Width="80" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="dtex" Binding="{Binding Dtex}" Width="50" />
+                        <DataGridTextColumn Header="{DynamicResource ResourceKey=MaterialFineness}" Binding="{Binding MaterialFineness}" Width="50" />
+                        <DataGridTextColumn Header="{DynamicResource ResourceKey=MaterialTension}" Binding="{Binding MaterialTension}" Width="50" />
+                        <DataGridTemplateColumn Header="{DynamicResource ResourceKey=MaterialSpecifications}"  Width="150">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding MaterialSpecifications}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                            <DataGridTemplateColumn.CellEditingTemplate>
+                                <DataTemplate>
+                                    <ComboBox IsEditable="True"    
+                                              Style="{StaticResource ModernComboBoxStyle}" 
+                                              SelectedItem="{Binding MaterialSpecifications}"
+                                              ItemsSource="{Binding Path= Materialspecifications,RelativeSource={RelativeSource AncestorType=Page}}">
+                                        <ComboBox.Text>
+                                            <Binding Path="MaterialSpecifications" UpdateSourceTrigger="PropertyChanged"/>
+                                        </ComboBox.Text>
+                                    </ComboBox>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellEditingTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="{DynamicResource ResourceKey=Elongation}" Binding="{Binding Elongation}" Width="60" />
+                        <DataGridTextColumn Header="{DynamicResource ResourceKey=MaterialRatio}" Binding="{Binding MaterialRatio}" Width="60" />
+                        <DataGridTextColumn Header="{DynamicResource ResourceKey=Weight}" Binding="{Binding Weight}" Width="50" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <WrapPanel Grid.Row="1"  HorizontalAlignment="Right" Margin="20 10">
+                    <Button x:Name="Add_M" Content="{DynamicResource ResourceKey=Add}" Height="25" Width="80" Margin="15,0,0,0" Click="AddMaterial_Click" />
+                    <Button x:Name="Delete_M" Content="{DynamicResource ResourceKey=Delete}" Height="25" Width="80" Margin="15,0,0,0" Click="DeleteMaterial_Click"/>
+                    <Button x:Name="Save_M" Content="{DynamicResource ResourceKey=SaveButton}" Height="25" Width="80" Margin="15,0,0,0" Click="Save_M_Click"/>
+                </WrapPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Page>

@@ -1,0 +1,71 @@
+<Page x:Class="WarpKnittingCAD.pages.InsertRowColPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:local="clr-namespace:WarpKnittingCAD.pages"
+      xmlns:wpf="clr-namespace:WarpKnittingCAD"
+      mc:Ignorable="d"
+      Title="{DynamicResource ResourceKey=InsertRowColumn}" Height="210" Width="330"
+      Loaded="Page_Loaded" Background="White">
+    <!-- 虚线选框右键「插入行/列」面板。四个方向各占一行，每行行尾一个 ✓：
+         点一次 ✓ 只按该行的数量插入该方向，面板不关闭，可接着点别的行；
+         每点一次即一次独立提交，因此也各记一步撤销。
+         数量框沿用仓内 NumericUpDown（Themes/generic.xaml 里的模板，自带 ▲▼ 与回车提交），
+         ▼ 已把下限钳到 0；模板内 TextBox 的 Text↔Value 按 LostFocus 回写，而按钮是在焦点
+         从数量框移出之后才触发 Click，故点 ✓ 时读到的是最新输入值。 -->
+    <Grid Margin="16,14,16,12">
+        <Grid.Resources>
+            <Style TargetType="TextBlock">
+                <Setter Property="VerticalAlignment" Value="Center"/>
+            </Style>
+            <Style TargetType="Button">
+                <Setter Property="Width" Value="80"/>
+                <Setter Property="Height" Value="26"/>
+                <Setter Property="Background" Value="White"/>
+            </Style>
+        </Grid.Resources>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" MinWidth="126"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="32"/>
+            <RowDefinition Height="32"/>
+            <RowDefinition Height="32"/>
+            <RowDefinition Height="32"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource ResourceKey=InsertRowsAbove}" Margin="0,0,12,0"/>
+        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <wpf:NumericUpDown x:Name="NumRowsAbove" Value="1" Width="80" Height="29" VerticalAlignment="Center"/>
+            <Button x:Name="InsertRowsAboveButton" Content="&#x2713;" Width="28" FontFamily="Segoe UI Symbol"
+                    FontSize="13" Click="InsertRowsAbove_Click" Margin="12,0,0,0"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource ResourceKey=InsertRowsBelow}" Margin="0,0,12,0"/>
+        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <wpf:NumericUpDown x:Name="NumRowsBelow" Value="1" Width="80" Height="29" VerticalAlignment="Center"/>
+            <Button x:Name="InsertRowsBelowButton" Content="&#x2713;" Width="28" FontFamily="Segoe UI Symbol"
+                    FontSize="13" Click="InsertRowsBelow_Click" Margin="12,0,0,0"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource ResourceKey=InsertColumnsLeft}" Margin="0,0,12,0"/>
+        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <wpf:NumericUpDown x:Name="NumColsLeft" Value="1" Width="80" Height="29" VerticalAlignment="Center"/>
+            <Button x:Name="InsertColsLeftButton" Content="&#x2713;" Width="28" FontFamily="Segoe UI Symbol"
+                    FontSize="13" Click="InsertColsLeft_Click" Margin="12,0,0,0"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource ResourceKey=InsertColumnsRight}" Margin="0,0,12,0"/>
+        <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <wpf:NumericUpDown x:Name="NumColsRight" Value="1" Width="80" Height="29" VerticalAlignment="Center"/>
+            <Button x:Name="InsertColsRightButton" Content="&#x2713;" Width="28" FontFamily="Segoe UI Symbol"
+                    FontSize="13" Click="InsertColsRight_Click" Margin="12,0,0,0"/>
+        </StackPanel>
+
+        <Button Grid.Row="4" Grid.Column="1" x:Name="PageCloseButton" Content="{DynamicResource ResourceKey=CloseButton}"
+                HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Click="CloseButton_Click"/>
+    </Grid>
+</Page>
