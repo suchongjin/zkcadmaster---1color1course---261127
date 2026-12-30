@@ -61,3 +61,8 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+*.bin binary
+*.bmp binary
+*.png binary
+*.gif   binary
+*.jpg   binary
